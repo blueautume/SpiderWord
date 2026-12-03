@@ -40,7 +40,9 @@ struct WordTheme {
     var holdFill: Color { color(0x3d4d42, 0xc9d3bc) }
     var stateOnline: Color { color(0x608872, 0x90ad8f) }
     var stateOffline: Color { color(0x99754b, 0xb68b58) }
-    var sourcePanel: Color { color(0xfffbef, 0x323830) }
+    var markWash: Color { color(0xd3a14c, 0xdeb481).opacity(isDark ? 0.216 : 0.196) }
+    var markFill: Color { color(0xede0cb, 0x4d4a3a) }
+    var markRule: Color { color(0xab8352, 0xc6a475) }
 
     func partColor(_ part: WordPartOfSpeech) -> Color {
         switch part {
@@ -203,21 +205,39 @@ struct WordKeyCap: View {
     }
 }
 
+struct ReservedWidthText: View {
+    let title: String
+    let alternatives: [String]
+
+    var body: some View {
+        ZStack {
+            ForEach(alternatives, id: \.self) { alternative in
+                Text(verbatim: alternative)
+                    .hidden()
+                    .accessibilityHidden(true)
+            }
+            Text(verbatim: title)
+        }
+    }
+}
+
 struct WordButtonLabel: View {
     let title: String
     let key: String
     let theme: WordTheme
+    let reservedTitles: [String]
 
-    init(_ title: String, key: String, theme: WordTheme) {
+    init(_ title: String, key: String, theme: WordTheme, reserving reservedTitles: [String] = []) {
         self.title = title
         self.key = key
         self.theme = theme
+        self.reservedTitles = reservedTitles
     }
 
     var body: some View {
         HStack(spacing: 7) {
             WordKeyCap(key, theme: theme)
-            Text(title)
+            ReservedWidthText(title: title, alternatives: reservedTitles)
         }
         .fixedSize(horizontal: true, vertical: false)
     }
@@ -232,6 +252,7 @@ struct WordActionStyle: ButtonStyle {
     var accent = false
     var active = false
     var playing = false
+    var marked = false
     var holdProgress = 0.0
     var kind = Kind.regular
 
@@ -254,6 +275,7 @@ struct WordActionStyle: ButtonStyle {
                 let fill = interacted ? theme.color(0x446056, 0xa5c0a0) : theme.jade
                 return (fill, theme.jade, theme.card)
             }
+            if style.marked { return (theme.markFill, theme.markRule, theme.ink) }
             if style.playing { return (theme.playing, theme.playingBorder, theme.playingInk) }
             if style.active {
                 if style.kind == .mode { return (theme.modeSelected, theme.modeSelectedBorder, theme.actionSelectedInk) }
@@ -310,10 +332,10 @@ struct WordSpeechControls: View {
 
     private var theme: WordTheme { WordTheme(isDark: session.isDark) }
     private var isPlaying: Bool {
-        session.screen == .quiz ? session.isSpeaking(on: .quiz) : session.isSpeaking(on: .word)
+        session.screen == .quiz && session.detailID == nil ? session.isSpeaking(on: .quiz) : session.isSpeaking(on: .word)
     }
     private var isUnavailable: Bool {
-        session.screen == .quiz ? session.speechUnavailable(on: .quiz) : session.speechUnavailable(on: .word)
+        session.screen == .quiz && session.detailID == nil ? session.speechUnavailable(on: .quiz) : session.speechUnavailable(on: .word)
     }
 
     var body: some View {
@@ -364,7 +386,7 @@ struct WordSpeechControls: View {
                 .padding(.leading, 6)
             WordKeyCap("十字键", theme: theme)
             rateButton(-1, symbol: "↓", name: "减慢语速")
-            Text("\(rate)×")
+            ReservedWidthText(title: "\(rate)×", alternatives: ["0.5×"])
                 .font(.system(size: 12.8, weight: .semibold).monospacedDigit())
                 .foregroundStyle(theme.ink)
                 .frame(minWidth: 31)
@@ -448,5 +470,47 @@ struct PartBadge: View {
             .background(ink.opacity(0.08), in: RoundedRectangle(cornerRadius: 4))
             .overlay { RoundedRectangle(cornerRadius: 4).strokeBorder(ink.opacity(0.36), lineWidth: 1) }
             .fixedSize()
+    }
+}
+
+struct WordMarkButton: View {
+    @ObservedObject var session: StudySession
+    let marked: Bool
+
+    var body: some View {
+        let theme = WordTheme(isDark: session.isDark)
+        Button { session.toggleSelectedMark() } label: {
+            WordButtonLabel(marked ? "取消标记" : "标记", key: "长按 LT", theme: theme,
+                            reserving: ["标记", "取消标记"])
+        }
+        .buttonStyle(WordActionStyle(theme: theme, marked: marked, holdProgress: session.markHoldProgress))
+        .accessibilityAddTraits(marked ? .isSelected : [])
+        .accessibilityIdentifier("wordnet.mark")
+    }
+}
+
+struct MarkedEnglishText: View {
+    let text: String
+    let marks: Set<String>
+    @Environment(\.colorScheme) private var scheme
+    private static let words = try! NSRegularExpression(pattern: #"\b[A-Za-z]+\b"#)
+
+    init(_ text: String, marks: Set<String>) {
+        self.text = text
+        self.marks = marks
+    }
+
+    var body: some View {
+        var result = AttributedString(text)
+        if !marks.isEmpty {
+            let color = WordTheme(isDark: scheme == .dark).markWash
+            for match in Self.words.matches(in: text, range: NSRange(text.startIndex..., in: text)) {
+                if let range = Range(match.range, in: text), marks.contains(text[range].lowercased()),
+                   let marked = Range(range, in: result) {
+                    result[marked].backgroundColor = color
+                }
+            }
+        }
+        return Text(result)
     }
 }

@@ -1,5 +1,4 @@
 import SwiftUI
-import UIKit
 
 enum WordDetailCategory: String, CaseIterable, Identifiable {
     case examples, family, origin, pronunciation
@@ -96,6 +95,8 @@ struct WordDetailView: View {
                 header(metrics)
                     .padding(.horizontal, metrics.inset)
                     .padding(.vertical, metrics.headerInset)
+                    .background(session.isMarked(node.word) ? theme.markWash : .clear)
+                    .accessibilityValue(session.isMarked(node.word) ? "已标记" : "")
                 Rectangle()
                     .fill(theme.color(0xaa9a75, 0x51564b).opacity(theme.isDark ? 1 : 0.24))
                     .frame(height: 1)
@@ -226,13 +227,33 @@ struct WordDetailView: View {
                     .padding(.vertical, 6)
             }
 
-            ForEach(0..<count, id: \.self) { index in
-                row(index, details: details, metrics: metrics)
+            let columns = detailColumnCount(entries: count, width: metrics.size.width)
+            let rows = (count + columns - 1) / columns
+            Grid(alignment: .topLeading, horizontalSpacing: 8, verticalSpacing: 6) {
+                ForEach(0..<rows, id: \.self) { rowIndex in
+                    GridRow {
+                        ForEach(0..<columns, id: \.self) { column in
+                            let index = rowIndex + rows * column
+                            if index < count {
+                                row(index, details: details, metrics: metrics)
+                            } else {
+                                Color.clear.gridCellUnsizedAxes([.horizontal, .vertical])
+                            }
+                        }
+                    }
+                }
             }
         }
         .frame(maxWidth: .infinity, alignment: .leading)
         .padding(.horizontal, metrics.inset)
         .padding(.vertical, 9)
+    }
+
+    private func detailColumnCount(entries: Int, width: CGFloat) -> Int {
+        guard !dynamicTypeSize.isAccessibilitySize else { return 1 }
+        if selection.category == .family && width >= 1_100 && entries >= 9 { return 3 }
+        if width >= 920 && (selection.category == .family && entries >= 5 || selection.category == .examples && entries >= 6) { return 2 }
+        return 1
     }
 
     private func row(_ index: Int, details: WordDetails, metrics: DetailMetrics) -> some View {
@@ -244,25 +265,23 @@ struct WordDetailView: View {
         let border = selected ? theme.color(0x93aa8a, 0x657e68)
             : theme.color(0xaa9b76, 0x51564b).opacity(theme.isDark ? 1 : 0.30)
         let select = { selection.selectEntry(index, for: node, in: session.library) }
-        return VStack(alignment: .leading, spacing: 2.5) {
-            Button(action: select) {
-                VStack(alignment: .leading, spacing: 2.5) {
-                    switch category {
-                    case .examples: exampleContent(details.examples[index], metrics: metrics)
-                    case .family: familyContent(details.family[index], all: details.family, metrics: metrics)
-                    case .origin: exampleContent(details.origin[index], metrics: metrics)
-                    case .pronunciation: pronunciationContent(details.pronunciation[index], metrics: metrics)
-                    }
+        let marked = category == .family && session.isMarked(details.family[index])
+        return Button(action: select) {
+            VStack(alignment: .leading, spacing: 2.5) {
+                switch category {
+                case .examples: exampleContent(details.examples[index], metrics: metrics)
+                case .family: familyContent(details.family[index], all: details.family, metrics: metrics)
+                case .origin: exampleContent(details.origin[index], metrics: metrics)
+                case .pronunciation: pronunciationContent(details.pronunciation[index], metrics: metrics)
                 }
-                .frame(maxWidth: .infinity, alignment: .leading)
-                .contentShape(Rectangle())
             }
-            .buttonStyle(.plain)
-            .accessibilityAddTraits(selected ? .isSelected : [])
-            .accessibilityIdentifier("wordnet.detail.entry.\(index)")
-
-            entryMetadata(category, index: index, details: details)
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .contentShape(Rectangle())
         }
+        .buttonStyle(.plain)
+        .accessibilityValue(marked ? "已标记" : "")
+        .accessibilityAddTraits(selected ? .isSelected : [])
+        .accessibilityIdentifier("wordnet.detail.entry.\(index)")
         .multilineTextAlignment(.leading)
         .padding(.vertical, 7)
         .padding(.leading, metrics.rowInset + 3)
@@ -270,6 +289,7 @@ struct WordDetailView: View {
         .frame(maxWidth: .infinity, minHeight: 44, alignment: .leading)
         .background {
             shape.fill(fill)
+                .overlay { if marked { shape.fill(theme.markWash) } }
                 .onTapGesture(perform: select)
                 .accessibilityHidden(true)
         }
@@ -285,7 +305,7 @@ struct WordDetailView: View {
 
     @ViewBuilder
     private func exampleContent(_ example: WordExample, metrics: DetailMetrics) -> some View {
-        Text(example.text)
+        MarkedEnglishText(example.text, marks: session.markedWords)
             .font(.custom("Georgia", size: metrics.copySize, relativeTo: .body))
             .foregroundStyle(theme.color(0x2d3429, 0xe5decc))
             .lineSpacing(4)
@@ -294,45 +314,6 @@ struct WordDetailView: View {
             translation(example.translation, metrics: metrics)
             if let note = example.translationNote, !note.isEmpty {
                 detailNote("译注 · \(note)")
-            }
-        }
-    }
-
-    @ViewBuilder
-    private func entryMetadata(_ category: WordDetailCategory, index: Int, details: WordDetails) -> some View {
-        switch category {
-        case .examples, .origin:
-            let example = category == .examples ? details.examples[index] : details.origin[index]
-            metadata(context: example.context, source: example.source, credit: example.credit, index: index)
-        case .pronunciation:
-            let pronunciation = details.pronunciation[index]
-            metadata(context: nil, source: pronunciation.source, credit: pronunciation.credit, index: index)
-        case .family:
-            EmptyView()
-        }
-    }
-
-    @ViewBuilder
-    private func metadata(context: String?, source: String?, credit: String?, index: Int) -> some View {
-        let link = externalSource(source)
-        let showContext = context.map { !$0.isEmpty && (session.showChinese || !$0.containsHanCharacters) } ?? false
-        if showContext || link != nil {
-            WordWrap(itemSpacing: 10) {
-                if showContext, let context { detailContext(context).allowsHitTesting(false) }
-                if let link {
-                    Link(destination: link) {
-                        Text(credit.map { "来源 · \($0)" } ?? "查看来源")
-                            .font(.caption)
-                            .foregroundStyle(theme.muted)
-                            .underline()
-                            .frame(minHeight: 19, alignment: .leading)
-                    }
-                    .buttonStyle(.plain)
-                    .accessibilityIdentifier("wordnet.detail.source.\(index)")
-                    .contextMenu {
-                        Button("复制来源链接", systemImage: "doc.on.doc") { UIPasteboard.general.url = link }
-                    }
-                }
             }
         }
     }
@@ -359,7 +340,7 @@ struct WordDetailView: View {
             }
         }
         if let definition = info?.definition, !definition.isEmpty {
-            Text(definition)
+            MarkedEnglishText(definition, marks: session.markedWords)
                 .font(.custom("Georgia", size: 16, relativeTo: .body))
                 .foregroundStyle(theme.color(0x2d3429, 0xe5decc))
                 .lineSpacing(4)
@@ -419,12 +400,7 @@ struct WordDetailView: View {
             .frame(minHeight: 23, alignment: .leading)
     }
 
-    private func externalSource(_ value: String?) -> URL? {
-        guard let value, let url = URL(string: value), url.scheme?.lowercased() == "https", url.host != nil else {
-            return nil
-        }
-        return url
-    }
+
 }
 
 private struct DetailTabStyle: ButtonStyle {
@@ -477,10 +453,4 @@ private struct DetailMetrics {
     var translationSize: CGFloat { min(17.6, max(16, 15.4 + size.width * 0.0017)) }
     var familySize: CGFloat { min(24, max(19.5, 17.6 + size.width * 0.0035)) }
     var phoneticsSize: CGFloat { min(26, max(21, 19 + size.width * 0.004)) }
-}
-
-private extension String {
-    var containsHanCharacters: Bool {
-        range(of: #"\p{Han}"#, options: .regularExpression) != nil
-    }
 }

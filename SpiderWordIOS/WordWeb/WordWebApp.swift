@@ -3,7 +3,11 @@ import SwiftUI
 @main
 struct WordWebApp: App {
     var body: some Scene {
-        WindowGroup { LibraryLoader() }
+        WindowGroup {
+            LibraryLoader()
+                .statusBarHidden(true)
+                .persistentSystemOverlays(.hidden)
+        }
     }
 }
 
@@ -82,26 +86,24 @@ private struct StudyWorkspace: View {
                 }
             }
             .background { WordPaper(theme: theme) }
-            .allowsHitTesting(!session.isSearching)
-            .accessibilityHidden(session.isSearching)
+            .allowsHitTesting(!overlayVisible)
+            .accessibilityHidden(overlayVisible)
             .focusable(interactions: .activate)
             .focusEffectDisabled()
             .focused($keyboardFocused)
             .onKeyPress(phases: [.down, .up, .repeat], action: handleKey)
 
             if session.isSearching { WordSearchView(session: session) }
+            if session.isShowingTools || session.isShowingCredits { workspaceMenu }
         }
         .onAppear { keyboardFocused = true }
         .onChange(of: session.screen) { restoreKeyboard() }
         .onChange(of: session.detailID) { restoreKeyboard() }
-        .onChange(of: session.isShowingSources) {
-            if session.isShowingSources { cancelKeys() } else { restoreKeyboard() }
-        }
+        .onChange(of: session.isShowingTools) { restoreKeyboard() }
+        .onChange(of: session.isShowingCredits) { restoreKeyboard() }
         .onChange(of: session.isSearching) {
             if session.isSearching { cancelKeys() } else { restoreKeyboard() }
         }
-        .statusBarHidden(session.isFullscreen)
-        .persistentSystemOverlays(session.isFullscreen ? .hidden : .automatic)
         .preferredColorScheme(session.isDark ? .dark : .light)
         .tint(theme.jade)
         .onChange(of: scenePhase, initial: true) { _, phase in
@@ -116,6 +118,69 @@ private struct StudyWorkspace: View {
         .onDisappear {
             gamepad.stop()
             cancelKeys()
+        }
+    }
+
+    private var overlayVisible: Bool {
+        session.isSearching || session.isShowingTools || session.isShowingCredits
+    }
+
+    private var workspaceMenu: some View {
+        ZStack {
+            Color.black.opacity(0.28)
+                .ignoresSafeArea()
+                .onTapGesture { session.handle(.back) }
+            VStack(alignment: .leading, spacing: 8) {
+                HStack {
+                    Text(session.isShowingCredits ? "数据署名" : "工具")
+                        .font(WordTheme.chinese(size: 21, relativeTo: .headline))
+                        .accessibilityAddTraits(.isHeader)
+                    Spacer()
+                    Button { session.handle(.back) } label: {
+                        WordButtonLabel("关闭", key: "B", theme: theme)
+                    }
+                    .buttonStyle(WordActionStyle(theme: theme))
+                }
+                ScrollViewReader { proxy in
+                    ScrollView {
+                        VStack(alignment: .leading, spacing: 6) {
+                            if session.isShowingCredits {
+                                ForEach(Array(session.creditLines.enumerated()), id: \.offset) { index, text in
+                                    Text(verbatim: String(text)).font(.footnote).textSelection(.enabled).id(index)
+                                }
+                            } else {
+                                ForEach(Array(session.tools.enumerated()), id: \.element) { index, tool in
+                                    Button { session.performTool(tool) } label: {
+                                        HStack {
+                                            Text(tool.rawValue)
+                                            Spacer()
+                                            if index == session.toolSelection { WordKeyCap("A", theme: theme) }
+                                        }
+                                        .padding(.horizontal, 12)
+                                        .frame(height: 40)
+                                        .background(index == session.toolSelection ? theme.selection : theme.card,
+                                                    in: RoundedRectangle(cornerRadius: 5))
+                                        .contentShape(Rectangle())
+                                    }
+                                    .buttonStyle(.plain)
+                                    .accessibilityIdentifier("wordnet.tools." + String(describing: tool))
+                                    .id(index)
+                                }
+                            }
+                        }
+                    }
+                    .scrollBounceBehavior(.basedOnSize)
+                    .onChange(of: session.toolSelection) { _, index in proxy.scrollTo(index) }
+                }
+            }
+            .padding(16)
+            .frame(maxWidth: 440)
+            .frame(maxHeight: session.isShowingCredits ? 500 : CGFloat(session.tools.count) * 46 + 78)
+            .background(theme.paper, in: RoundedRectangle(cornerRadius: 9))
+            .overlay { RoundedRectangle(cornerRadius: 9).strokeBorder(theme.rule) }
+            .padding(16)
+            .foregroundStyle(theme.ink)
+            .accessibilityAddTraits(.isModal)
         }
     }
 
@@ -139,6 +204,7 @@ private struct StudyWorkspace: View {
         heldArrows = []
         session.cancelAdvanceHold(from: .keyboard)
         session.cancelAdvanceHold(from: .homeKey)
+        session.cancelAdvanceHold(from: .markKey)
     }
 
     private func restoreKeyboard() {
@@ -147,9 +213,25 @@ private struct StudyWorkspace: View {
     }
 
     private func handleKey(_ key: KeyPress) -> KeyPress.Result {
-        guard !session.isSearching, !session.isShowingSources,
+        guard !session.isSearching,
               key.modifiers.intersection([.command, .control, .option]).isEmpty else { return .ignored }
+        if session.isShowingTools || session.isShowingCredits {
+            guard key.phase == .down else { return .ignored }
+            switch key.key {
+            case .escape: session.handle(.back)
+            case .return: session.handle(.confirm)
+            case .upArrow: session.handle(.move(0, -1))
+            case .downArrow: session.handle(.move(0, 1))
+            default: return .ignored
+            }
+            return .handled
+        }
         let letter = key.characters.lowercased()
+        if letter == "m" {
+            if key.phase == .down { session.beginAdvanceHold(from: .markKey) }
+            if key.phase == .up { session.cancelAdvanceHold(from: .markKey) }
+            return .handled
+        }
         let holdInput: AdvanceInput? = letter == "y" ? .keyboard : (key.key == .home ? .homeKey : nil)
         if key.phase == .up {
             heldArrows.remove(key.key)
@@ -219,12 +301,12 @@ private struct StudyWorkspace: View {
             if session.screen == .quiz { session.handle(.clear) }
             else if session.isExploring && key.key == .delete { session.back() }
             else { return .ignored }
-        case .pageUp where session.screen == .quiz: session.handle(.move(0, -1))
-        case .pageDown where session.screen == .quiz: session.handle(.move(0, 1))
+        case .pageUp where session.screen == .quiz: session.quiz?.moveQuestion(-1)
+        case .pageDown where session.screen == .quiz: session.quiz?.moveQuestion(1)
         default:
             switch letter {
             case "/" where session.isExploring && !session.ready: session.isSearching = true
-            case "d" where session.screen != .quiz:
+            case "d" where session.screen != .quiz || session.quiz?.isSubmitted == true:
                 if session.isExploring { session.detailID = session.current.id }
                 else { session.handle(.confirm) }
             case "x": session.handle(.toggleChinese)
@@ -232,7 +314,7 @@ private struct StudyWorkspace: View {
             case "q", "e":
                 guard session.screen != .trail else { return .ignored }
                 if session.isExploring { session.setDirection(letter == "q" ? .incoming : .outgoing) }
-                else { session.handle(.move(0, letter == "q" ? -1 : 1)) }
+                else { session.quiz?.moveQuestion(letter == "q" ? -1 : 1) }
             default: return .ignored
             }
         }

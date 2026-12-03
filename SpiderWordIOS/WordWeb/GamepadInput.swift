@@ -12,6 +12,7 @@ final class GamepadInput {
     private weak var session: StudySession?
     private var controller: GCController?
     private var profile: GCExtendedGamepad?
+    private var previousMenuGesture: GCControllerElement.SystemGestureState?
     private var connectionObserver: AnyCancellable?
     private var contextObserver: AnyCancellable?
     private var previous: Snapshot?
@@ -57,14 +58,15 @@ final class GamepadInput {
         }.switchToLatest().eraseToAnyPublisher()
         contextObserver = Publishers.MergeMany([
             changes(session.$screen), changes(session.$current), changes(session.$direction), changes(session.$ready),
-            changes(session.$detailID), changes(session.$isSearching), changes(session.$isShowingSources),
-            changes(session.$quiz), quizPhaseChanges
+            changes(session.$detailID), changes(session.$isSearching), changes(session.$isShowingTools),
+            changes(session.$isShowingCredits), changes(session.$quiz), quizPhaseChanges
         ]).sink { [weak self] in self?.invalidateContext() }
     }
 
     private func invalidateContext() {
         context = nil
         session?.cancelAdvanceHold(from: .gamepad)
+        session?.cancelAdvanceHold(from: .leftTrigger)
         stopRepeat()
         if hover != .neutral { session?.selection = nil }
         hover = .neutral
@@ -88,6 +90,10 @@ final class GamepadInput {
         session.connected = true
 
         next.handlerQueue = .main
+        if gamepad.buttonMenu.isBoundToSystemGesture {
+            previousMenuGesture = gamepad.buttonMenu.preferredSystemGestureState
+            gamepad.buttonMenu.preferredSystemGestureState = .disabled
+        }
         gamepad.valueChangedHandler = { [weak self] gamepad, _ in
             MainActor.assumeIsolated {
                 self?.receive(gamepad)
@@ -96,6 +102,8 @@ final class GamepadInput {
     }
 
     private func detachController() {
+        if let previousMenuGesture { profile?.buttonMenu.preferredSystemGestureState = previousMenuGesture }
+        previousMenuGesture = nil
         profile?.valueChangedHandler = nil
         profile = nil
         controller = nil
@@ -119,6 +127,18 @@ final class GamepadInput {
         let speak = triggerArmed && input.trigger >= Self.triggerEngage
         if speak { triggerArmed = false }
         if !input.y { session.cancelAdvanceHold(from: .gamepad) }
+        if !input.lt { session.cancelAdvanceHold(from: .leftTrigger) }
+
+        if input.menu && !last.menu {
+            if session.isShowingCredits { session.isShowingCredits = false }
+            else if session.isSearching { session.isSearching = false }
+            else { session.isShowingTools.toggle() }
+            return
+        }
+        if input.options && !last.options && session.isExploring && !session.ready {
+            session.isSearching = true
+            return
+        }
 
         if input.b && !last.b {
             session.cancelAdvanceHold(from: .gamepad)
@@ -135,10 +155,14 @@ final class GamepadInput {
         let verticalStep = (down ? 1 : 0) - (up ? 1 : 0)
         if verticalStep != 0 {
             switch context {
-            case .search: session.handle(.move(0, verticalStep))
-            case .inactive, .sources: break
+            case .search, .tools, .credits: session.handle(.move(0, verticalStep))
+            case .inactive: break
             default: session.changeRate(-verticalStep)
             }
+        }
+
+        if context == .search && input.horizontalDPad != 0 && input.horizontalDPad != last.horizontalDPad {
+            session.handle(.move(input.horizontalDPad, 0))
         }
 
         if input.x && !last.x { session.handle(.toggleChinese) }
@@ -150,8 +174,9 @@ final class GamepadInput {
         updateLeft(input, in: context, session: session)
         if updateRight(input.right, in: context, session: session) { return }
 
+        if input.lt && !last.lt { session.beginAdvanceHold(from: .leftTrigger) }
+
         if input.a && !last.a {
-            if context.isOpenGraph && hover == .neutral { session.selection = nil }
             session.handle(.confirm)
         }
         else if input.rightShoulder && !last.rightShoulder { session.handle(.fill) }
@@ -183,7 +208,7 @@ final class GamepadInput {
         guard leftArmed, magnitude >= Self.stickEngage else { return }
         leftArmed = false
         session.handle(.move(move.x, move.y))
-        if move.y != 0 || context == .trail { beginRepeat(move, in: context) }
+        if move.y != 0 || context.repeatsHorizontal { beginRepeat(move, in: context) }
     }
 
     private func updateHover(_ input: Snapshot, session: StudySession) {
@@ -247,13 +272,14 @@ final class GamepadInput {
 private extension GamepadInput {
     enum Context: Equatable {
         case graph(Int, WordDirection, ready: Bool)
-        case search, trail, sources, inactive
+        case search, trail, tools, credits, inactive
         case details(Int, canReview: Bool)
         case quiz(ObjectIdentifier, submitted: Bool)
 
         @MainActor
         init(_ session: StudySession) {
-            if session.isShowingSources { self = .sources }
+            if session.isShowingCredits { self = .credits }
+            else if session.isShowingTools { self = .tools }
             else if session.isSearching { self = .search }
             else if let id = session.detailID {
                 self = .details(id, canReview: session.screen == .graph && session.ready)
@@ -287,14 +313,21 @@ private extension GamepadInput {
 
         var acceptsLeftMovement: Bool {
             switch self {
-            case .details, .trail, .quiz: true
+            case .details, .trail, .quiz, .search, .tools, .credits: true
+            default: false
+            }
+        }
+
+        var repeatsHorizontal: Bool {
+            switch self {
+            case .trail, .search, .quiz(_, true): true
             default: false
             }
         }
 
         var isVerticalOnly: Bool {
             switch self {
-            case .search, .quiz: true
+            case .tools, .credits, .quiz(_, false): true
             default: false
             }
         }
@@ -347,6 +380,9 @@ private extension GamepadInput {
         let b: Bool
         let x: Bool
         let y: Bool
+        let menu: Bool
+        let options: Bool
+        let lt: Bool
         let up: Bool
         let down: Bool
         let horizontalDPad: Int
@@ -361,6 +397,9 @@ private extension GamepadInput {
             b = gamepad.buttonB.isPressed
             x = gamepad.buttonX.isPressed
             y = gamepad.buttonY.isPressed
+            menu = gamepad.buttonMenu.isPressed
+            options = gamepad.buttonOptions?.isPressed == true
+            lt = gamepad.leftTrigger.isPressed
             up = gamepad.dpad.up.isPressed
             down = gamepad.dpad.down.isPressed
             horizontalDPad = (gamepad.dpad.right.isPressed ? 1 : 0) - (gamepad.dpad.left.isPressed ? 1 : 0)

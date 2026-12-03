@@ -104,104 +104,6 @@ struct WordHeader: View {
                 .accessibilityLabel("深色主题")
                 .accessibilityAddTraits(session.isDark ? .isSelected : [])
                 .accessibilityIdentifier("wordnet.theme")
-
-            Button {
-                session.isFullscreen.toggle()
-            } label: {
-                FullScreenGlyph()
-                    .stroke(lineWidth: 1.4)
-                    .frame(width: 15, height: 15)
-            }
-            .buttonStyle(WordActionStyle(theme: theme, kind: .icon))
-            .accessibilityLabel(session.isFullscreen ? "退出全屏" : "全屏")
-            .accessibilityAddTraits(session.isFullscreen ? .isSelected : [])
-            .accessibilityIdentifier("wordnet.fullscreen")
-
-            Button {
-                session.isShowingSources.toggle()
-            } label: {
-                HStack(spacing: 3) {
-                    Image(systemName: session.isShowingSources ? "chevron.down" : "chevron.right")
-                        .font(.system(size: 7, weight: .semibold))
-                    Text("来源")
-                        .font(.system(size: 12.5))
-                }
-                .foregroundStyle(theme.muted)
-                .frame(minWidth: 44, minHeight: 44)
-                .contentShape(Rectangle())
-            }
-            .buttonStyle(.plain)
-            .accessibilityLabel("数据来源")
-            .accessibilityIdentifier("wordnet.sources")
-            .popover(isPresented: $session.isShowingSources, attachmentAnchor: .rect(.bounds), arrowEdge: .top) {
-                WordSourcePopover(session: session)
-                    .presentationCompactAdaptation(.popover)
-            }
-        }
-    }
-}
-
-private struct FullScreenGlyph: Shape {
-    func path(in rect: CGRect) -> Path {
-        let near: CGFloat = 0.75
-        let side: CGFloat = 4.4
-        var path = Path()
-        for (x, dx) in [(near, 1.0), (rect.width - near, -1.0)] {
-            for (y, dy) in [(near, 1.0), (rect.height - near, -1.0)] {
-                path.move(to: CGPoint(x: x, y: y + dy * side))
-                path.addLine(to: CGPoint(x: x, y: y))
-                path.addLine(to: CGPoint(x: x + dx * side, y: y))
-            }
-        }
-        return path
-    }
-}
-
-private struct WordSourcePopover: View {
-    @ObservedObject var session: StudySession
-    @State private var stats = ""
-
-    private var theme: WordTheme { WordTheme(isDark: session.isDark) }
-
-    var body: some View {
-        ScrollView {
-            VStack(alignment: .leading, spacing: 8) {
-                Text("词表来自 Paul Nation 的 BNC/COCA 代表词，采用 [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/)。[词表来源](https://www.wgtn.ac.nz/lals/resources/paul-nations-resources/vocabulary-lists)")
-                Text("词性分类采用 ECDICT、Open English WordNet、Wiktionary 等词典资料。中文简释优先显示对应词性的义项，缺失时使用原词表的通用简释。")
-                Text("联想强度沿用按拼写采样的模型数据，再按词性分组。候选来自 [LLM World of Words](https://github.com/LLMWorldOfWords/LWOW)、[Linguabase](https://www.linguabase.org/) 和补全数据，少量位置采用两步间接联想。")
-                Text("词义与音标主要来自 [ECDICT](https://github.com/skywind3000/ECDICT)。")
-                Text("例句部分由本项目编写，其余参考 [Tatoeba（CC BY 2.0 FR）](https://tatoeba.org/en/downloads) 和 [Open English WordNet（CC BY 4.0）](https://en-word.net/downloads)。词族参考 BNC/COCA 词族和 Open English WordNet。词源参考 [DBnary](https://kaiko.getalp.org/about-dbnary/download/) 和 [Wiktionary（CC BY-SA）](https://en.wiktionary.org/)。美式发音参考 [CMUdict](https://github.com/cmusphinx/cmudict)。")
-                Text("部分例句使用 [Argos Translate](https://www.argosopentech.com/argospm/index/) 本地补译。校订后的非字面译法会在例句下附注。")
-                Text("朗读使用 iOS 系统英语语音。")
-                if !stats.isEmpty { Text(stats).monospacedDigit() }
-                DisclosureGroup("数据归属与许可证") {
-                    Text(session.library.credits)
-                        .padding(.top, 5)
-                        .textSelection(.enabled)
-                }
-            }
-            .font(.system(size: 12.5))
-            .foregroundStyle(theme.muted)
-            .tint(theme.jade)
-            .frame(maxWidth: .infinity, alignment: .leading)
-            .padding(13)
-        }
-        .frame(idealWidth: 320, maxWidth: 320, idealHeight: 338, maxHeight: 410)
-        .presentationBackground(theme.sourcePanel)
-        .task {
-            let library = session.library
-            stats = await Task.detached(priority: .utility) {
-                var counts: [WordEdgeSource: Int] = [:]
-                for node in library.nodes {
-                    for direction in WordDirection.allCases {
-                        for edge in library.edges(from: node.id, direction: direction) {
-                            if let edge { counts[edge.source, default: 0] += 1 }
-                        }
-                    }
-                }
-                let sources: [WordEdgeSource] = [.observed, .estimated, .related]
-                return sources.map { "\($0.label) \((counts[$0] ?? 0).formatted()) 条" }.joined(separator: " · ")
-            }.value
         }
     }
 }
@@ -212,15 +114,22 @@ struct WordToolbar: View {
 
     private var theme: WordTheme { WordTheme(isDark: session.isDark) }
     private var isDetail: Bool { detailSpeechText != nil }
-    private var fromTrail: Bool { isDetail && session.screen == .trail }
+    private var detailActionLabel: String {
+        guard isDetail else { return session.graphTarget.id == session.current.id ? "详情" : "前往" }
+        switch session.screen {
+        case .graph: return "返回词网"
+        case .trail: return "返回词链"
+        case .quiz: return "返回结果"
+        }
+    }
     private var speechLabel: String {
-        guard isDetail else { return "朗读 \(session.current.word)" }
+        guard isDetail else { return "朗读 \(session.graphTarget.word)" }
         if session.detailSelection.category == .pronunciation,
            let node = session.detailID.flatMap(session.library.node) { return "朗读 \(node.word)" }
         return "朗读所选条目"
     }
     private var speech: WordSpeechControls {
-        WordSpeechControls(session: session, text: detailSpeechText ?? session.current.word, speechAccessibilityLabel: speechLabel)
+        WordSpeechControls(session: session, text: detailSpeechText ?? session.graphTarget.word, speechAccessibilityLabel: speechLabel)
     }
 
     var body: some View {
@@ -252,7 +161,7 @@ struct WordToolbar: View {
                 .accessibilityIdentifier("wordnet.back")
             }
 
-            if session.ready && !fromTrail {
+            if session.ready && session.screen == .graph {
                 Button(action: session.openTrail) {
                     WordButtonLabel("查看词链", key: "长按 Y", theme: theme)
                 }
@@ -261,9 +170,10 @@ struct WordToolbar: View {
             }
 
             Button {
-                session.detailID = isDetail ? nil : session.current.id
+                session.handle(.confirm)
             } label: {
-                WordButtonLabel(isDetail ? (fromTrail ? "返回词链" : "返回词网") : "详情", key: "A", theme: theme)
+                WordButtonLabel(detailActionLabel, key: "A", theme: theme,
+                                reserving: ["详情", "前往", "返回词网", "返回词链", "返回结果"])
             }
             .buttonStyle(WordActionStyle(theme: theme, active: isDetail))
             .accessibilityAddTraits(isDetail ? .isSelected : [])
@@ -279,6 +189,8 @@ struct WordToolbar: View {
             .accessibilityValue(session.showChinese ? "显示" : "隐藏")
             .accessibilityIdentifier("wordnet.chinese")
 
+            let markTarget = session.detailID.flatMap(session.library.node) ?? session.graphTarget
+            WordMarkButton(session: session, marked: session.isMarked(markTarget.word))
             speech.speechButton
             speech.rateControls
         }
@@ -286,9 +198,14 @@ struct WordToolbar: View {
 
     private var directionPicker: some View {
         HStack(spacing: 2) {
-            WordKeyCap("LB", theme: theme)
-                .padding(.leading, 6)
-                .padding(.trailing, 1.5)
+            Button { session.handle(.clear) } label: {
+                WordKeyCap("LB", theme: theme)
+                    .frame(minWidth: 32, minHeight: 44)
+                    .contentShape(Rectangle())
+            }
+            .buttonStyle(.plain)
+            .accessibilityLabel("切换联想方向")
+            .accessibilityIdentifier("wordnet.direction.toggle")
             ForEach(WordDirection.allCases, id: \.self) { direction in
                 Button(direction.label) { session.setDirection(direction) }
                     .buttonStyle(WordActionStyle(theme: theme, active: direction == session.direction, kind: .mode))
@@ -313,38 +230,40 @@ struct WordToolbar: View {
     }
 
     private var metadata: some View {
-        WordWrap(itemSpacing: 12.8) {
+        WordWrap(itemSpacing: 10) {
             if isDetail {
-                Text("左摇杆 ↕\u{FE0E} 选条目 · ↔\u{FE0E} 切换")
-                    .font(.system(size: 12.8))
+                Text("左摇杆选条目、切分类")
             } else {
-                Text(session.studyStatus ?? "本段 \(session.visited.count) / \(StudySession.batch) 词")
-                    .monospacedDigit()
-                    .accessibilityIdentifier("wordnet.progress")
-                if !session.ready {
-                    HStack(spacing: 10) {
-                        HStack(spacing: 3) {
-                            Text("左摇杆 +")
-                            WordKeyCap("A", theme: theme)
-                            Text("前往")
-                        }
-                        Text("右摇杆 直达")
-                    }
-                    .font(.system(size: 12.8))
-                }
+                progress
+                if !session.ready { Text("左摇杆选词") }
             }
-            HStack(spacing: 5.6) {
-                Circle()
-                    .fill(session.connected ? theme.stateOnline : theme.stateOffline)
-                    .frame(width: 6.9, height: 6.9)
-                    .accessibilityHidden(true)
-                Text(session.connected ? "手柄已连接" : "等待手柄连接")
-                    .accessibilityIdentifier("wordnet.controllerStatus")
-            }
+            controllerStatus
         }
-        .font(.system(size: 12.2))
+        .font(.caption)
         .foregroundStyle(theme.muted)
     }
+
+    private var progress: some View {
+        ReservedWidthText(title: session.studyStatus ?? "本段 \(session.visited.count) / \(StudySession.batch) 词",
+                          alternatives: ["本段 \(StudySession.batch) / \(StudySession.batch) 词"])
+            .font(.system(size: 12.2).monospacedDigit())
+            .foregroundStyle(theme.muted)
+            .accessibilityIdentifier("wordnet.progress")
+    }
+
+    private var controllerStatus: some View {
+        HStack(spacing: 5.6) {
+            Circle()
+                .fill(session.connected ? theme.stateOnline : theme.stateOffline)
+                .frame(width: 6.9, height: 6.9)
+                .accessibilityHidden(true)
+            Text(session.connected ? "手柄已连接" : "手柄未连接")
+                .font(.system(size: 12.2))
+                .foregroundStyle(theme.muted)
+                .accessibilityIdentifier("wordnet.controllerStatus")
+        }
+    }
+
 }
 
 struct ExplorerView: View {
@@ -397,22 +316,25 @@ struct ExplorerView: View {
 
     @ViewBuilder private func graphCell(_ slot: Int, viewport: CGSize) -> some View {
         if slot == 8 {
-            GraphCardSurface(theme: theme, center: true) {
+            Button { session.detailID = session.current.id } label: {
                 wordCard(session.current, center: true, viewport: viewport)
             }
+            .buttonStyle(GraphBranchStyle(theme: theme, selected: false, center: true, marked: session.isMarked(session.current.word)))
             .accessibilityElement(children: .ignore)
             .accessibilityLabel(cardLabel(session.current))
-            .accessibilityValue("BNC/COCA 第 \(session.current.band) 档")
-            .accessibilityAddTraits(.isHeader)
+            .accessibilityValue(session.isMarked(session.current.word) ? "已标记" : "")
+            .accessibilityHint("打开单词详情")
+            .accessibilityAddTraits([.isHeader, .isButton])
             .accessibilityIdentifier("wordnet.current")
             .accessibilityFocused($currentWordFocused)
         } else if !session.ready, let edge = session.edges[slot], let node = session.library.node(edge.targetID) {
             Button { session.follow(slot) } label: {
                 wordCard(node, center: false, viewport: viewport)
             }
-            .buttonStyle(GraphBranchStyle(theme: theme, selected: session.selection == slot))
+            .buttonStyle(GraphBranchStyle(theme: theme, selected: session.selection == slot, marked: session.isMarked(node.word)))
             .accessibilityLabel(cardLabel(node))
-            .accessibilityHint(edgeHint(node, source: edge.source))
+            .accessibilityValue(session.isMarked(node.word) ? "已标记" : "")
+            .accessibilityHint(edgeHint(node))
             .accessibilityAddTraits(session.selection == slot ? .isSelected : [])
             .accessibilityIdentifier("wordnet.branch.\(slot)")
         } else {
@@ -466,9 +388,8 @@ struct ExplorerView: View {
         session.showChinese && !node.gloss.isEmpty ? "\(node.word)，\(node.gloss)" : node.word
     }
 
-    private func edgeHint(_ node: WordNode, source: WordEdgeSource) -> String {
-        let path = session.direction == .incoming ? "\(node.word) → \(session.current.word)" : "\(session.current.word) → \(node.word)"
-        return "\(path) · \(source.label)"
+    private func edgeHint(_ node: WordNode) -> String {
+        session.direction == .incoming ? "\(node.word) → \(session.current.word)" : "\(session.current.word) → \(node.word)"
     }
 
     private enum BoardPhase: CaseIterable {
@@ -479,9 +400,11 @@ struct ExplorerView: View {
 private struct GraphBranchStyle: ButtonStyle {
     let theme: WordTheme
     let selected: Bool
+    var center = false
+    let marked: Bool
 
     func makeBody(configuration: Configuration) -> some View {
-        GraphCardSurface(theme: theme, selected: selected, pressed: configuration.isPressed) {
+        GraphCardSurface(theme: theme, center: center, selected: selected, pressed: configuration.isPressed, marked: marked) {
             configuration.label
         }
     }
@@ -492,6 +415,7 @@ private struct GraphCardSurface<Content: View>: View {
     var center = false
     var selected = false
     var pressed = false
+    var marked = false
     var interactive = true
     @ViewBuilder var content: Content
     @Environment(\.isFocused) private var isFocused
@@ -519,6 +443,7 @@ private struct GraphCardSurface<Content: View>: View {
 
     var body: some View {
         content
+            .background { if marked { shape.fill(theme.markWash) } }
             .foregroundStyle(center ? theme.color(0x282e24, 0xe5decc) : branchPalette.ink)
             .background {
                 if center {

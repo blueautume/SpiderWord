@@ -7,7 +7,13 @@ enum StudyScreen {
 
 enum SpeechButton { case word, trail, quiz }
 
-enum AdvanceInput { case keyboard, homeKey, gamepad }
+enum AdvanceInput { case keyboard, homeKey, gamepad, markKey, leftTrigger }
+
+enum WorkspaceTool: String, CaseIterable, Identifiable {
+    case search = "找词", theme = "切换主题"
+    case credits = "数据署名", home = "词网首页"
+    var id: Self { self }
+}
 
 enum WordControl {
     case move(Int, Int), choice(Int, Int)
@@ -56,13 +62,21 @@ final class StudySession: ObservableObject {
         }
     }
     @Published var detailSelection = WordDetailSelection()
-    @Published var isFullscreen = false
     @Published private(set) var advanceHoldProgress = 0.0
+    @Published private(set) var markHoldProgress = 0.0
+    @Published private(set) var markedWords: Set<String>
     @Published private(set) var studyStatus: String?
     private var holdTask: Task<Void, Never>?
     private var holdInput: AdvanceInput?
     @Published var isSearching = false
-    @Published var isShowingSources = false
+    @Published var isShowingTools = false {
+        didSet {
+            cancelAdvanceHold()
+            if isShowingTools { toolSelection = 0 }
+        }
+    }
+    @Published var isShowingCredits = false
+    @Published var toolSelection = 0
     @Published var trailSelection = 0
     @Published var trailShowsChinese = false
     @Published var trailScrollRow: Int?
@@ -85,11 +99,13 @@ final class StudySession: ObservableObject {
     private var start: Int
     private var history: [PreviousWord]
     private static let roundKey = "wordnet-study-round"
+    private static let marksKey = "wordnet-marked-words"
     static let batch = 24
 
     init(library: WordLibrary, defaults: UserDefaults = .standard) {
         self.library = library
         self.defaults = defaults
+        markedWords = Set((defaults.stringArray(forKey: Self.marksKey) ?? []).map { $0.lowercased() })
         let stored = defaults.string(forKey: Self.roundKey).flatMap {
             try? JSONDecoder().decode(SavedRound.self, from: Data($0.utf8))
         }
@@ -104,7 +120,15 @@ final class StudySession: ObservableObject {
         }.suffix(Self.batch))
         self.visited = restoredWords
         let recorded = saved?.trail?.filter { library.node($0.id) != nil } ?? []
-        self.trail = recorded.last?.id == node.id ? recorded : [TrailStep(id: node.id, breakBefore: false)]
+        if recorded.last?.id == node.id {
+            self.trail = recorded
+        } else if !restoredWords.isEmpty, let saved {
+            var recovered = [saved.start] + restoredWords.compactMap { library.firstNode(forBaseID: $0)?.id }
+            if recovered.last != node.id { recovered.append(node.id) }
+            self.trail = recovered.enumerated().map { TrailStep(id: $0.element, breakBefore: $0.offset > 0) }
+        } else {
+            self.trail = [TrailStep(id: node.id, breakBefore: false)]
+        }
         self.history = saved?.history?.filter { library.node($0.id) != nil } ?? []
         self.ready = restoredWords.count == Self.batch && saved?.studyReady != false
         self.isDark = defaults.string(forKey: "wordnet-theme") == "dark"
@@ -120,6 +144,37 @@ final class StudySession: ObservableObject {
     var canGoBack: Bool { !ready && !history.isEmpty }
     var edges: [WordEdge?] { library.edges(from: current.id, direction: direction) }
 
+    var graphTarget: WordNode {
+        guard !ready, let selection, edges.indices.contains(selection),
+              let edge = edges[selection], let node = library.node(edge.targetID) else { return current }
+        return node
+    }
+
+    private var selectedMarkWord: String? {
+        guard !isSearching, !isShowingTools, !isShowingCredits else { return nil }
+        if let detailID { return library.node(detailID)?.word }
+        switch screen {
+        case .graph: return graphTarget.word
+        case .trail: return trail.indices.contains(trailSelection) ? library.node(trail[trailSelection].id)?.word : nil
+        case .quiz: return quiz?.selectedReviewBaseID.flatMap { library.headword($0)?.word }
+        }
+    }
+
+    func isMarked(_ word: String) -> Bool { markedWords.contains(word.lowercased()) }
+
+    func toggleSelectedMark() {
+        if holdInput == .leftTrigger || holdInput == .markKey { cancelAdvanceHold() }
+        guard let word = selectedMarkWord?.lowercased() else { return }
+        if !markedWords.insert(word).inserted { markedWords.remove(word) }
+        defaults.set(markedWords.sorted(), forKey: Self.marksKey)
+    }
+
+    func openQuizDetails(baseID: Int) {
+        guard screen == .quiz, quiz?.isSubmitted == true else { return }
+        detailID = trail.last(where: { library.node($0.id)?.baseID == baseID })?.id
+            ?? library.firstNode(forBaseID: baseID)?.id
+    }
+
     var detailSpeechText: String {
         guard let node = detailID.flatMap(library.node) else { return "" }
         return detailSelection.speechText(for: node, in: library)
@@ -134,7 +189,7 @@ final class StudySession: ObservableObject {
         cancelAdvanceHold()
         stopSpeech()
         isSearching = false
-        isShowingSources = false
+        isShowingTools = false
         detailID = nil
         detailSelection = WordDetailSelection()
         screen = .graph
@@ -290,12 +345,25 @@ final class StudySession: ObservableObject {
     }
 
     var isExploring: Bool {
-        screen == .graph && detailID == nil && !isSearching && !isShowingSources
+        screen == .graph && detailID == nil && !isSearching && !isShowingTools && !isShowingCredits
     }
 
     func handle(_ action: WordControl) {
-        if isShowingSources {
-            if case .back = action { isShowingSources = false }
+        if isShowingCredits {
+            switch action {
+            case .back, .confirm: isShowingCredits = false
+            case let .move(_, dy): toolSelection = min(max(0, toolSelection + dy), max(0, creditLines.count - 1))
+            default: break
+            }
+            return
+        }
+        if isShowingTools {
+            switch action {
+            case let .move(_, dy): toolSelection = min(max(0, toolSelection + dy), tools.count - 1)
+            case .back: isShowingTools = false
+            case .confirm: performTool(tools[toolSelection])
+            default: break
+            }
             return
         }
         if case .advance = action, ready, detailID != nil, screen == .graph {
@@ -320,7 +388,9 @@ final class StudySession: ObservableObject {
         }
         switch action {
         case let .move(x, y):
-            selection = ready ? nil : Self.slot(x, y)
+            selection = Self.slot(x, y).flatMap { slot in
+                !ready && edges.indices.contains(slot) && edges[slot] != nil ? slot : nil
+            }
         case let .choice(x, y):
             if let index = Self.slot(x, y) { follow(index) }
         case .confirm:
@@ -330,15 +400,39 @@ final class StudySession: ObservableObject {
         case .toggleChinese: showChinese.toggle()
         case .advance:
             if ready { openTrail() } else { randomStart() }
-        case .speak: speak(current.word)
+        case .speak: speak(graphTarget.word)
         case .clear: setDirection(direction == .incoming ? .outgoing : .incoming)
         case .fill: break
         }
     }
 
+    var creditLines: [Substring] { library.credits.split(separator: "\n") }
+
+    var tools: [WorkspaceTool] {
+        WorkspaceTool.allCases.filter { $0 != .search || (screen == .graph && detailID == nil && !ready) }
+    }
+
+    func performTool(_ tool: WorkspaceTool) {
+        isShowingTools = false
+        switch tool {
+        case .search: if isExploring && !ready { isSearching = true }
+        case .theme: isDark.toggle()
+        case .credits:
+            toolSelection = 0
+            isShowingCredits = true
+        case .home: goHome()
+        }
+    }
+
     func beginAdvanceHold(from input: AdvanceInput) {
-        guard !isSearching, !isShowingSources,
-              detailID == nil || (screen == .graph && ready) else { return }
+        let marking = input == .markKey || input == .leftTrigger
+        let word = selectedMarkWord
+        guard !isSearching, !isShowingTools, !isShowingCredits else { return }
+        if marking {
+            guard word != nil else { return }
+        } else if detailID != nil && !(screen == .graph && ready) {
+            return
+        }
         cancelAdvanceHold()
         holdInput = input
         let origin = screen
@@ -349,17 +443,19 @@ final class StudySession: ObservableObject {
         holdTask = Task { @MainActor [weak self] in
             while !Task.isCancelled, let self {
                 guard screen == origin, detailID == detail, quiz === attempt, quiz?.isSubmitted == submitted,
-                      !isSearching, !isShowingSources else {
+                      !isSearching, !isShowingTools, !isShowingCredits,
+                      !marking || selectedMarkWord == word else {
                     cancelAdvanceHold()
                     return
                 }
                 let elapsed = ProcessInfo.processInfo.systemUptime - startTime
                 if elapsed >= 0.65 {
                     cancelAdvanceHold()
-                    handle(.advance)
+                    if marking { toggleSelectedMark() } else { handle(.advance) }
                     return
                 }
-                advanceHoldProgress = elapsed / 0.65
+                if marking { markHoldProgress = elapsed / 0.65 }
+                else { advanceHoldProgress = elapsed / 0.65 }
                 do { try await Task.sleep(for: .milliseconds(16)) } catch { return }
             }
         }
@@ -371,6 +467,7 @@ final class StudySession: ObservableObject {
         holdTask = nil
         holdInput = nil
         advanceHoldProgress = 0
+        markHoldProgress = 0
     }
 
     private static func slot(_ x: Int, _ y: Int) -> Int? {

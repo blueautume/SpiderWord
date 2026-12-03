@@ -18,10 +18,15 @@ final class WordQuiz: ObservableObject {
     }
 
     struct Choice: Identifiable {
+        let baseID: Int
         let word: String
         let gloss: String
 
         var id: String { word }
+    }
+
+    enum Selection: Hashable {
+        case question(Int), choice(Int)
     }
 
     let questions: [Question]
@@ -29,6 +34,7 @@ final class WordQuiz: ObservableObject {
     @Published private(set) var answers: [String?]
     @Published private(set) var selectedQuestion = 0
     @Published private(set) var selectedChoice = 0
+    @Published private(set) var reviewingChoices = false
     @Published private(set) var score: Int?
     @Published private(set) var notice: String?
 
@@ -37,7 +43,15 @@ final class WordQuiz: ObservableObject {
     var isSubmitted: Bool { score != nil }
     var passed: Bool { (score ?? 0) >= Self.passingScore }
     var canClear: Bool { !isSubmitted && answers[selectedQuestion] != nil }
-    var speechText: String? { isSubmitted ? questions[selectedQuestion].sentence : nil }
+    var selection: Selection { reviewingChoices ? .choice(selectedChoice) : .question(selectedQuestion) }
+    var selectedReviewBaseID: Int? {
+        guard isSubmitted else { return nil }
+        return reviewingChoices ? choices[selectedChoice].baseID : questions[selectedQuestion].baseID
+    }
+    var speechText: String? {
+        guard isSubmitted else { return nil }
+        return reviewingChoices ? choices[selectedChoice].word : questions[selectedQuestion].sentence
+    }
 
     private init(questions: [Question], choices: [Choice]) {
         self.questions = questions
@@ -46,8 +60,9 @@ final class WordQuiz: ObservableObject {
     }
 
     func selectQuestion(_ index: Int) {
-        guard questions.indices.contains(index), index != selectedQuestion else { return }
-        selectedQuestion = index
+        guard questions.indices.contains(index) else { return }
+        if reviewingChoices { reviewingChoices = false }
+        if index != selectedQuestion { selectedQuestion = index }
     }
 
     func moveQuestion(_ offset: Int) {
@@ -55,11 +70,29 @@ final class WordQuiz: ObservableObject {
     }
 
     func moveChoice(dx: Int, dy: Int, columns: Int) {
-        guard !isSubmitted, columns > 0 else { return }
+        guard !isSubmitted || reviewingChoices, columns > 0 else { return }
         let row = min(max(0, selectedChoice / columns + dy), (choices.count - 1) / columns)
         let column = min(max(0, selectedChoice % columns + dx), columns - 1)
         let next = min(row * columns + column, choices.count - 1)
         if next != selectedChoice { selectedChoice = next }
+    }
+
+    func reviewChoice(_ index: Int) {
+        guard isSubmitted, choices.indices.contains(index) else { return }
+        if !reviewingChoices { reviewingChoices = true }
+        if selectedChoice != index { selectedChoice = index }
+    }
+
+    func moveReview(dx: Int, dy: Int, columns: Int) {
+        guard isSubmitted, columns > 0 else { return }
+        if reviewingChoices {
+            if dy < 0 && selectedChoice < columns { selectQuestion(questions.count - 1) }
+            else { moveChoice(dx: dx, dy: dy, columns: columns) }
+        } else if dy > 0 && selectedQuestion == questions.count - 1 {
+            reviewChoice(selectedChoice % columns)
+        } else if dy != 0 {
+            moveQuestion(dy)
+        }
     }
 
     func fillChoice(_ index: Int) {
@@ -95,6 +128,7 @@ final class WordQuiz: ObservableObject {
         guard !isSubmitted else { return }
         score = questions.indices.count(where: { answers[$0] == questions[$0].answer })
         selectedQuestion = 0
+        selectedChoice = 0
         notice = nil
     }
 
@@ -160,7 +194,7 @@ extension WordQuiz {
             }
             guard let picked else { continue }
             questions.append(picked.question)
-            answers.append(Choice(word: picked.question.answer, gloss: entry.gloss))
+            answers.append(Choice(baseID: entry.baseID, word: picked.question.answer, gloss: entry.gloss))
             targetKeys.insert(entry.key)
             answerKeys.insert(wordKey(picked.question.answer))
             usedSentences.insert(picked.sentenceKey)
@@ -178,7 +212,7 @@ extension WordQuiz {
         if questions.map(\.baseID).elementsEqual(previousIDs.prefix(questionCount)) {
             questions.append(questions.removeFirst())
         }
-        let choices = answers + distractors.map { Choice(word: $0.word, gloss: $0.gloss) }
+        let choices = answers + distractors.map { Choice(baseID: $0.baseID, word: $0.word, gloss: $0.gloss) }
         return WordQuiz(questions: questions, choices: choices.shuffled())
     }
 

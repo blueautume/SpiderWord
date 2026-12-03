@@ -26,12 +26,12 @@ struct StudyTrailView: View {
 
     var body: some View {
         GeometryReader { geometry in
-            let columns = geometry.size.width >= 680 ? 5 : (geometry.size.width >= 480 ? 4 : 3)
+            let columns = geometry.size.width > 680 ? 5 : (geometry.size.width > 480 ? 4 : 3)
             let gap = min(29, max(17, min(geometry.size.width, geometry.size.height) * 0.03))
             VStack(spacing: 0) {
                 HStack {
                     Text("词链回顾")
-                        .font(WordTheme.chinese(size: 29, relativeTo: .title))
+                        .font(WordTheme.chinese(size: min(30, max(22, 18 + geometry.size.width * 0.0095)), relativeTo: .title))
                         .accessibilityAddTraits(.isHeader)
                     Spacer()
                     Button { session.trailShowsChinese.toggle() } label: {
@@ -183,13 +183,17 @@ struct StudyTrailView: View {
                     Text(verbatim: gloss)
                         .font(WordTheme.chinese(size: 13, relativeTo: .footnote))
                         .foregroundStyle(theme.translation)
-                        .lineLimit(2)
+                        .fixedSize(horizontal: false, vertical: true)
                 }
             }
             .padding(.horizontal, 6)
             .padding(.vertical, 8)
             .frame(maxWidth: .infinity, minHeight: showChinese ? 72 : 52)
-            .background(selected ? theme.selection : theme.card, in: RoundedRectangle(cornerRadius: 6))
+            .background {
+                let shape = RoundedRectangle(cornerRadius: 6)
+                shape.fill(selected ? theme.selection : theme.card)
+                if session.isMarked(word) { shape.fill(theme.markWash) }
+            }
             .overlay {
                 RoundedRectangle(cornerRadius: 6)
                     .strokeBorder(border, style: StrokeStyle(lineWidth: selected ? 2 : 1, dash: isJump ? [5, 3] : []))
@@ -197,6 +201,7 @@ struct StudyTrailView: View {
         }
         .buttonStyle(.plain)
         .accessibilityLabel(showChinese && !gloss.isEmpty ? "\(word)，\(gloss)" : word)
+        .accessibilityValue(session.isMarked(word) ? "已标记" : "")
         .accessibilityAddTraits(selected ? .isSelected : [])
         .accessibilityHint(isJump ? "新起点" : "")
         .accessibilitySortPriority(Double(steps.count - index))
@@ -208,20 +213,19 @@ struct StudyTrailView: View {
         ViewThatFits(in: .horizontal) {
             HStack(spacing: 8) {
                 trailHint
-                    .fixedSize()
                 Spacer(minLength: 4)
                 trailActions
             }
-            VStack(alignment: .leading, spacing: 6) {
+            WordWrap(itemSpacing: 6) {
                 trailHint
-                WordWrap(itemSpacing: 8) { trailActions }
+                trailActions
             }
         }
     }
 
     private var trailHint: some View {
         Text("左摇杆选词")
-            .font(.footnote)
+            .font(.caption)
             .foregroundStyle(theme.muted)
     }
 
@@ -235,6 +239,9 @@ struct StudyTrailView: View {
             .buttonStyle(WordActionStyle(theme: theme, playing: session.isSpeaking(on: .trail)))
             .accessibilityLabel(selectedWord.map { "朗读 \($0)" } ?? "朗读")
             .accessibilityIdentifier("wordnet.trail.speech")
+            .disabled(selectedWord == nil)
+        WordMarkButton(session: session, marked: selectedWord.map(session.isMarked) ?? false)
+            .accessibilityIdentifier("wordnet.trail.mark")
             .disabled(selectedWord == nil)
         if session.speechUnavailable(on: .trail) {
             Text("当前语音不可用")
@@ -299,6 +306,7 @@ private struct QuizAttemptView: View {
     @ObservedObject var quiz: WordQuiz
     @State private var showAnswerChinese = false
     @State private var scrollHeight: CGFloat?
+    @AccessibilityFocusState private var focusedItem: WordQuiz.Selection?
 
     private var theme: WordTheme { WordTheme(isDark: session.isDark) }
     private var showChinese: Bool { quiz.isSubmitted ? session.showChinese : showAnswerChinese }
@@ -312,34 +320,53 @@ private struct QuizAttemptView: View {
 
     var body: some View {
         GeometryReader { geometry in
-            let columns = choiceColumns(in: geometry.size)
+            let columns = geometry.size.width > 480 ? 4 : 3
+            let compactHeight = geometry.size.height < 390
+            let padding: CGFloat = compactHeight ? 6 : 10
             VStack(spacing: 0) {
-                titleBar
-                    .padding(14)
+                titleBar(width: geometry.size.width)
+                    .padding(.horizontal, 14)
+                    .padding(.vertical, padding)
                 Divider().overlay(theme.rule)
                 ScrollViewReader { scroll in
-                    ScrollView {
-                        VStack(spacing: 8) {
-                            ForEach(quiz.questions.indices, id: \.self) { index in
-                                questionRow(index: index)
-                                    .id(index)
+                    ViewThatFits(in: .vertical) {
+                        VStack(spacing: 0) {
+                            ScrollView { questionList }
+                                .frame(minHeight: 68, idealHeight: 68, maxHeight: max(68, scrollHeight ?? .infinity))
+                            Divider().overlay(theme.rule)
+                            wordBank(columns: columns, compactHeight: compactHeight)
+                                .fixedSize(horizontal: false, vertical: true)
+                        }
+                        ScrollView {
+                            VStack(spacing: 0) {
+                                questionList
+                                Divider().overlay(theme.rule)
+                                wordBank(columns: columns, compactHeight: compactHeight)
                             }
                         }
-                        .padding(14)
-                        .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { scrollHeight = $0 }
                     }
-                    .frame(maxHeight: scrollHeight ?? .infinity)
-                    .onChange(of: quiz.selectedQuestion) { _, selection in scroll.scrollTo(selection) }
-                    .onChange(of: quiz.isSubmitted) { _, _ in scroll.scrollTo(0, anchor: .top) }
-                    .onChange(of: showChinese) { scroll.scrollTo(quiz.selectedQuestion) }
-                }
-                if !quiz.isSubmitted || showChinese {
-                    Divider().overlay(theme.rule)
-                    wordBank(columns: columns)
+                    .onChange(of: quiz.selection) { previous, selection in
+                        scroll.scrollTo(selection)
+                        if focusedItem == previous { focusedItem = selection }
+                    }
+                    .onChange(of: quiz.selectedChoice) { _, index in
+                        if !quiz.isSubmitted { scroll.scrollTo(WordQuiz.Selection.choice(index)) }
+                    }
+                    .onChange(of: quiz.isSubmitted) { scroll.scrollTo(quiz.selection, anchor: .top) }
+                    .onChange(of: showChinese) { scroll.scrollTo(quiz.selection) }
+                    .onChange(of: columns) { scroll.scrollTo(quiz.selection) }
+                    .task {
+                        guard quiz.isSubmitted else { return }
+                        await Task.yield()
+                        guard !Task.isCancelled else { return }
+                        scroll.scrollTo(quiz.selection)
+                        focusedItem = quiz.selection
+                    }
                 }
                 Divider().overlay(theme.rule)
                 footer
-                    .padding(14)
+                    .padding(.horizontal, 14)
+                    .padding(.vertical, padding)
             }
             .foregroundStyle(theme.ink)
             .modifier(StudyPanel(theme: theme))
@@ -350,45 +377,73 @@ private struct QuizAttemptView: View {
         }
     }
 
-    private var titleBar: some View {
-        VStack(alignment: .leading, spacing: 4) {
-            HStack(alignment: .firstTextBaseline) {
-                Text(quiz.isSubmitted ? "测验结果" : "选词填空")
-                    .font(WordTheme.chinese(size: 28, relativeTo: .title))
-                    .accessibilityAddTraits(.isHeader)
-                Spacer()
-                Text(verbatim: progressText)
-                    .foregroundStyle(theme.muted)
-                    .monospacedDigit()
-                    .accessibilityIdentifier("wordnet.quiz.progress")
+    private var questionList: some View {
+        VStack(spacing: 5) {
+            ForEach(quiz.questions.indices, id: \.self) { index in
+                questionRow(index: index)
+                    .id(WordQuiz.Selection.question(index))
             }
-            if quiz.isSubmitted {
-                Text(quiz.passed ? "通过" : "未通过，答对 \(WordQuiz.passingScore) 句即可通过。")
-                    .font(.subheadline)
-                    .foregroundStyle(quiz.passed ? theme.jade : errorInk)
-            } else if let notice = quiz.notice {
-                Text(verbatim: notice)
-                    .font(.subheadline)
-                    .foregroundStyle(theme.muted)
+        }
+        .padding(.horizontal, 14)
+        .padding(.vertical, 8)
+        .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { scrollHeight = $0 }
+    }
+
+    private func titleBar(width: CGFloat) -> some View {
+        let title = Text(quiz.isSubmitted ? "测验结果" : "选词填空")
+            .font(WordTheme.chinese(size: min(29.6, max(20.5, 17.6 + width * 0.0095)), relativeTo: .title))
+            .accessibilityAddTraits(.isHeader)
+        return ViewThatFits(in: .horizontal) {
+            HStack(alignment: .firstTextBaseline) {
+                title
+                Spacer()
+                progress
+                if quiz.isSubmitted || quiz.notice != nil {
+                    Spacer()
+                    status
+                }
+            }
+            VStack(alignment: .leading, spacing: 4) {
+                HStack {
+                    title
+                    Spacer()
+                    progress
+                }
+                status
             }
         }
     }
 
-    private func choiceColumns(in size: CGSize) -> Int {
-        if size.height < 370 && size.width >= 650 { return 8 }
-        return size.width >= 480 ? 4 : 3
+    private var progress: some View {
+        Text(verbatim: progressText)
+            .font(.footnote)
+            .foregroundStyle(theme.muted)
+            .monospacedDigit()
+            .accessibilityIdentifier("wordnet.quiz.progress")
+    }
+
+    @ViewBuilder private var status: some View {
+        if quiz.isSubmitted {
+            Text(quiz.passed ? "通过" : "未通过，答对 \(WordQuiz.passingScore) 句即可通过。")
+                .font(.footnote)
+                .foregroundStyle(quiz.passed ? theme.jade : errorInk)
+        } else if let notice = quiz.notice {
+            Text(verbatim: notice)
+                .font(.footnote)
+                .foregroundStyle(theme.muted)
+        }
     }
 
     private func questionRow(index: Int) -> some View {
         let question = quiz.questions[index]
         let picked = quiz.answers[index]
-        let selected = index == quiz.selectedQuestion
+        let selected = quiz.selection == .question(index)
         let incorrect = quiz.isSubmitted && picked != question.answer
         let border = incorrect ? errorRule : selected ? theme.jade : theme.rule.opacity(0.55)
         let background = incorrect ? errorBackground : selected ? theme.selection : theme.card
         let shape = RoundedRectangle(cornerRadius: 6)
         return Button { quiz.selectQuestion(index) } label: {
-            HStack(alignment: .firstTextBaseline, spacing: 12) {
+            HStack(alignment: .firstTextBaseline, spacing: 6) {
                 Text("\(index + 1)")
                     .font(.system(.footnote, design: .monospaced))
                     .foregroundStyle(theme.muted)
@@ -406,14 +461,14 @@ private struct QuizAttemptView: View {
                                 .font(.footnote)
                                 .foregroundStyle(theme.muted)
                         }
-                        if quiz.isSubmitted { answerGlosses(question: question, picked: picked) }
+                        if quiz.isSubmitted { answerGlosses(index: index, question: question, picked: picked) }
                     }
                 }
                 .frame(maxWidth: .infinity, alignment: .leading)
             }
-            .padding(.horizontal, 12)
-            .padding(.vertical, 9)
-            .frame(minHeight: 46)
+            .padding(.horizontal, 9)
+            .padding(.vertical, 6)
+            .frame(minHeight: 42)
             .background(background, in: shape)
             .overlay(alignment: .leading) {
                 if selected || incorrect { Rectangle().fill(border).frame(width: 3) }
@@ -424,9 +479,10 @@ private struct QuizAttemptView: View {
         .buttonStyle(.plain)
         .multilineTextAlignment(.leading)
         .accessibilityLabel("第 \(index + 1) 句，\(question.before)\(quiz.isSubmitted ? question.answer : picked ?? "空白")\(question.after)")
-        .accessibilityValue(quiz.isSubmitted ? (picked == question.answer ? "正确" : "错误") : "")
+        .accessibilityValue(quiz.isSubmitted ? reviewValue(question: question, picked: picked) : "")
         .accessibilityAddTraits(selected ? .isSelected : [])
         .accessibilityIdentifier("wordnet.quiz.question.\(index)")
+        .accessibilityFocused($focusedItem, equals: .question(index))
     }
 
     private func sentenceText(question: WordQuiz.Question, picked: String?) -> Text {
@@ -435,8 +491,8 @@ private struct QuizAttemptView: View {
         if quiz.isSubmitted {
             let answer = Text(verbatim: question.answer).bold().foregroundColor(theme.jade)
             if let picked, picked != question.answer {
-                let wrong = Text(verbatim: "\(picked) ").strikethrough().foregroundColor(errorInk)
-                return Text("\(before)\(wrong)\(answer)\(after)")
+                let wrong = Text(verbatim: picked).strikethrough().foregroundColor(errorInk)
+                return Text("\(before)\(wrong)\u{00a0}\(answer)\(after)")
             }
             return Text("\(before)\(answer)\(after)")
         }
@@ -449,65 +505,140 @@ private struct QuizAttemptView: View {
         return Text("\(before)\(blank)\(after)")
     }
 
-    @ViewBuilder private func answerGlosses(question: WordQuiz.Question, picked: String?) -> some View {
-        if let picked, picked != question.answer, let gloss = quiz.gloss(for: picked), !gloss.isEmpty {
-            Text("\(picked) · \(gloss)")
-                .font(.footnote)
-                .foregroundStyle(errorInk)
-        }
-        if let gloss = quiz.gloss(for: question.answer), !gloss.isEmpty {
-            Text("\(question.answer) · \(gloss)")
-                .font(.footnote)
+    private func answerGlosses(index: Int, question: WordQuiz.Question, picked: String?) -> some View {
+        HStack(alignment: .firstTextBaseline, spacing: 12) {
+            if let picked, picked != question.answer {
+                glossLabel(for: picked)
+                    .foregroundStyle(errorInk)
+                    .accessibilityIdentifier("wordnet.quiz.gloss.selected.\(index)")
+            }
+            glossLabel(for: question.answer)
                 .foregroundStyle(theme.jade)
+                .accessibilityIdentifier("wordnet.quiz.gloss.correct.\(index)")
         }
     }
 
-    private func wordBank(columns: Int) -> some View {
-        VStack(alignment: .leading, spacing: 8) {
-            WordWrap(itemSpacing: 6) {
-                Text("候选词")
-                    .font(WordTheme.chinese(size: 16, relativeTo: .headline))
-                    .accessibilityAddTraits(.isHeader)
-                if !quiz.isSubmitted {
-                    Text("左摇杆上下切题 · 右摇杆选词 ·")
-                        .font(.footnote)
-                        .foregroundStyle(theme.muted)
-                    HStack(spacing: 4) {
-                        WordKeyCap("LB", theme: theme)
-                        Text("清空 ·")
-                        WordKeyCap("RB", theme: theme)
-                        Text("填入")
-                    }
-                    .font(.footnote)
-                    .foregroundStyle(theme.muted)
-                    .accessibilityElement(children: .ignore)
-                    .accessibilityLabel("LB 清空，RB 填入")
+    private func glossLabel(for word: String) -> some View {
+        let term = Text(verbatim: word).bold()
+        let gloss = quiz.gloss(for: word) ?? ""
+        let label = gloss.isEmpty ? term : Text("\(term) · \(gloss)")
+        return label
+            .font(.footnote)
+            .fixedSize(horizontal: false, vertical: true)
+            .frame(maxWidth: .infinity, alignment: .leading)
+    }
+
+    private func reviewValue(question: WordQuiz.Question, picked: String?) -> String {
+        let result = picked == question.answer ? "正确" : "错误"
+        guard showChinese else { return result }
+        var parts = [result]
+        if let picked, picked != question.answer {
+            parts.append("所选词 \(picked)")
+            if let gloss = quiz.gloss(for: picked), !gloss.isEmpty { parts.append(gloss) }
+        }
+        parts.append("正确词 \(question.answer)")
+        if let gloss = quiz.gloss(for: question.answer), !gloss.isEmpty { parts.append(gloss) }
+        return parts.joined(separator: "，")
+    }
+
+    private var bankTitle: some View {
+        Text("候选词")
+            .font(WordTheme.chinese(size: 16, relativeTo: .headline))
+            .accessibilityAddTraits(.isHeader)
+            .accessibilityIdentifier("wordnet.quiz.bankTitle")
+    }
+
+    private var bankHint: some View {
+        Text("左摇杆切题，右摇杆选词")
+            .font(.caption)
+            .foregroundStyle(theme.muted)
+            .fixedSize(horizontal: false, vertical: true)
+            .accessibilityIdentifier("wordnet.quiz.bankHint")
+    }
+
+    private var bankHeading: some View {
+        HStack(alignment: .firstTextBaseline, spacing: 10) {
+            bankTitle.fixedSize(horizontal: true, vertical: false)
+            bankHint
+        }
+    }
+
+    private var bankActions: some View {
+        HStack(spacing: 6) {
+            Button(action: quiz.clearAnswer) { WordButtonLabel("清空", key: "LB", theme: theme) }
+                .buttonStyle(WordActionStyle(theme: theme))
+                .accessibilityIdentifier("wordnet.quiz.clear")
+                .disabled(!quiz.canClear)
+            Button(action: quiz.confirmChoice) { WordButtonLabel("填入", key: "RB", theme: theme) }
+                .buttonStyle(WordActionStyle(theme: theme))
+                .accessibilityIdentifier("wordnet.quiz.fill")
+        }
+    }
+
+    @ViewBuilder private var bankHeader: some View {
+        if quiz.isSubmitted {
+            bankTitle
+        } else {
+            ViewThatFits(in: .horizontal) {
+                HStack(spacing: 12) {
+                    bankHeading
+                    Spacer(minLength: 12)
+                    bankActions
                 }
-            }
-            LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: 8), count: columns), spacing: 8) {
-                ForEach(quiz.choices.indices, id: \.self) { index in
-                    if quiz.isSubmitted {
-                        choiceLabel(index: index, selected: false, used: false)
-                            .accessibilityElement(children: .combine)
-                    } else {
-                        let selected = index == quiz.selectedChoice
-                        let usedBy = quiz.answers.firstIndex(of: quiz.choices[index].word)
-                        Button { quiz.fillChoice(index) } label: {
-                            choiceLabel(index: index, selected: selected, used: usedBy != nil)
+                VStack(alignment: .leading, spacing: 4) {
+                    ViewThatFits(in: .horizontal) {
+                        bankHeading
+                        VStack(alignment: .leading, spacing: 3) {
+                            bankTitle
+                            bankHint
                         }
-                        .buttonStyle(.plain)
-                        .accessibilityAddTraits(selected ? .isSelected : [])
-                        .accessibilityHint(usedBy.map { "已填入第 \($0 + 1) 句，可移到其他句。" } ?? "填入当前句")
-                        .accessibilityIdentifier("wordnet.quiz.choice.\(index)")
                     }
+                    bankActions.frame(maxWidth: .infinity, alignment: .trailing)
                 }
             }
         }
-        .padding(12)
+    }
+
+    private func wordBank(columns: Int, compactHeight: Bool) -> some View {
+        VStack(alignment: .leading, spacing: 8) {
+            bankHeader
+            LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: 6), count: columns), spacing: 6) {
+                ForEach(quiz.choices.indices, id: \.self) { index in
+                    choiceButton(index: index)
+                        .id(WordQuiz.Selection.choice(index))
+                }
+            }
+        }
+        .padding(.horizontal, 12)
+        .padding(.vertical, compactHeight ? 6 : 12)
         .background(theme.well)
     }
 
-    private func choiceLabel(index: Int, selected: Bool, used: Bool) -> some View {
+    private func choiceButton(index: Int) -> some View {
+        let choice = quiz.choices[index]
+        let selected = index == quiz.selectedChoice && (!quiz.isSubmitted || quiz.reviewingChoices)
+        let usedBy = quiz.isSubmitted ? nil : quiz.answers.firstIndex(of: choice.word)
+        let marked = quiz.isSubmitted && isMarked(baseID: choice.baseID)
+        return Button {
+            if quiz.isSubmitted { quiz.reviewChoice(index) }
+            else { quiz.fillChoice(index) }
+        } label: {
+            choiceLabel(index: index, selected: selected, used: usedBy != nil, marked: marked)
+        }
+        .buttonStyle(.plain)
+        .accessibilityAddTraits(selected ? .isSelected : [])
+        .accessibilityValue(marked ? "已标记" : "")
+        .accessibilityHint(quiz.isSubmitted ? "选中此词" : (usedBy.map { "已填入第 \($0 + 1) 句，可移到其他句。" } ?? "填入当前句"))
+        .accessibilityIdentifier("wordnet.quiz.choice.\(index)")
+        .accessibilityFocused($focusedItem, equals: .choice(index))
+    }
+
+    private func isMarked(baseID: Int) -> Bool {
+        guard let word = session.library.headword(baseID)?.word else { return false }
+        return session.isMarked(word)
+    }
+
+    private func choiceLabel(index: Int, selected: Bool, used: Bool, marked: Bool) -> some View {
         let choice = quiz.choices[index]
         let usedAndSelected = used && selected
         let usedInk = usedAndSelected ? quizColor(0x70492e, 0xf4d1a8) : theme.muted
@@ -524,13 +655,13 @@ private struct QuizAttemptView: View {
                 Text(verbatim: choice.gloss)
                     .font(WordTheme.chinese(size: 13, relativeTo: .footnote))
                     .foregroundStyle(used ? ink : theme.translation)
-                    .lineLimit(2)
+                    .fixedSize(horizontal: false, vertical: true)
             }
         }
         .foregroundStyle(ink)
         .padding(6)
-        .frame(maxWidth: .infinity, minHeight: showChinese ? 67 : 46)
-        .background(surface, in: RoundedRectangle(cornerRadius: 7))
+        .frame(maxWidth: .infinity, minHeight: 42)
+        .background(marked ? theme.markFill : surface, in: RoundedRectangle(cornerRadius: 7))
         .overlay {
             RoundedRectangle(cornerRadius: 7)
                 .strokeBorder(border,
@@ -549,19 +680,38 @@ private struct QuizAttemptView: View {
             HStack(spacing: 8) {
                 chineseButton
                 Spacer(minLength: 8)
-                if quiz.isSubmitted { speechButtons }
-                Spacer(minLength: 8)
+                if quiz.isSubmitted {
+                    reviewActions
+                    Spacer(minLength: 8)
+                }
                 actionButtons
             }
-            VStack(spacing: 8) {
-                if quiz.isSubmitted { speechButtons }
-                HStack(spacing: 8) {
-                    chineseButton
-                    Spacer(minLength: 8)
-                    actionButtons
-                }
+            WordWrap(itemSpacing: 5) {
+                chineseButton
+                if quiz.isSubmitted { reviewActions }
+                actionButtons
             }
         }
+    }
+
+    @ViewBuilder private var reviewActions: some View {
+        Button(action: openDetails) { WordButtonLabel("详情", key: "A", theme: theme) }
+            .buttonStyle(WordActionStyle(theme: theme))
+            .accessibilityLabel("查看 \(reviewWord) 的详情")
+            .accessibilityIdentifier("wordnet.quiz.details")
+        WordMarkButton(session: session, marked: quiz.selectedReviewBaseID.map { isMarked(baseID: $0) } ?? false)
+            .accessibilityIdentifier("wordnet.quiz.mark")
+        speechButtons.speechButton
+        speechButtons.rateControls
+    }
+
+    private var reviewWord: String {
+        quiz.reviewingChoices ? quiz.choices[quiz.selectedChoice].word : quiz.questions[quiz.selectedQuestion].answer
+    }
+
+    private func openDetails() {
+        guard let id = quiz.selectedReviewBaseID else { return }
+        session.openQuizDetails(baseID: id)
     }
 
     private var chineseButton: some View {
@@ -577,25 +727,23 @@ private struct QuizAttemptView: View {
         else { showAnswerChinese.toggle() }
     }
 
-    @ViewBuilder private var actionButtons: some View {
+    private var actionButtons: some View {
+        let action: (title: String, identifier: String)
         if quiz.isSubmitted {
-            Button(action: advance) { WordButtonLabel(quiz.passed ? "继续探索" : "重试", key: "长按 Y", theme: theme) }
-                .buttonStyle(WordActionStyle(theme: theme, accent: true, holdProgress: session.advanceHoldProgress))
-                .accessibilityIdentifier(quiz.passed ? "wordnet.quiz.continue" : "wordnet.quiz.retry")
+            action = quiz.passed ? ("继续探索", "continue") : ("重试", "retry")
         } else {
-            Button("清空填词", action: quiz.clearAnswer)
-                .buttonStyle(WordActionStyle(theme: theme))
-                .accessibilityIdentifier("wordnet.quiz.clear")
-                .disabled(!quiz.canClear)
-            Button(action: advance) { WordButtonLabel("提交", key: "长按 Y", theme: theme) }
-                .buttonStyle(WordActionStyle(theme: theme, accent: true, holdProgress: session.advanceHoldProgress))
-                .accessibilityIdentifier("wordnet.quiz.submit")
+            action = ("提交", "submit")
         }
+        return Button(action: advance) {
+            WordButtonLabel(action.title, key: "长按 Y", theme: theme, reserving: ["提交", "继续探索", "重试"])
+        }
+        .buttonStyle(WordActionStyle(theme: theme, accent: true, holdProgress: session.advanceHoldProgress))
+        .accessibilityIdentifier("wordnet.quiz.\(action.identifier)")
     }
 
-    private var speechButtons: some View {
+    private var speechButtons: WordSpeechControls {
         WordSpeechControls(session: session, text: quiz.speechText ?? "", buttonLabel: "朗读",
-                           speechAccessibilityLabel: "朗读第 \(quiz.selectedQuestion + 1) 句",
+                           speechAccessibilityLabel: quiz.reviewingChoices ? "朗读 \(reviewWord)" : "朗读第 \(quiz.selectedQuestion + 1) 句",
                            speechIdentifier: "wordnet.quiz.speech")
     }
 
@@ -606,13 +754,16 @@ private struct QuizAttemptView: View {
     }
 
     private func speakSelection() {
-        if let sentence = quiz.speechText { session.speak(sentence) }
+        if let text = quiz.speechText { session.speak(text) }
     }
 
     private func handle(_ control: WordControl, columns: Int) {
         switch control {
-        case .move(_, let dy): quiz.moveQuestion(dy.signum())
+        case let .move(dx, dy):
+            if quiz.isSubmitted { quiz.moveReview(dx: dx.signum(), dy: dy.signum(), columns: columns) }
+            else { quiz.moveQuestion(dy.signum()) }
         case .choice(let dx, let dy): quiz.moveChoice(dx: dx.signum(), dy: dy.signum(), columns: columns)
+        case .confirm: openDetails()
         case .fill: quiz.confirmChoice()
         case .clear: quiz.clearAnswer()
         case .advance: advance()

@@ -19,6 +19,7 @@
 		AA0000010000000000000012 /* WordControls.swift in Sources */ = {isa = PBXBuildFile; fileRef = AA0000020000000000000012 /* WordControls.swift */; };
 		AA0000010000000000000013 /* WordSearchView.swift in Sources */ = {isa = PBXBuildFile; fileRef = AA0000020000000000000013 /* WordSearchView.swift */; };
 		AA0000010000000000000014 /* WordDetailView.swift in Sources */ = {isa = PBXBuildFile; fileRef = AA0000020000000000000014 /* WordDetailView.swift */; };
+		BB0000010000000000000001 /* WordWebUITests.swift in Sources */ = {isa = PBXBuildFile; fileRef = BB0000020000000000000001 /* WordWebUITests.swift */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXFileReference section */
@@ -40,6 +41,8 @@
 		AA0000020000000000000012 /* WordControls.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WordControls.swift; sourceTree = "<group>"; };
 		AA0000020000000000000013 /* WordSearchView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WordSearchView.swift; sourceTree = "<group>"; };
 		AA0000020000000000000014 /* WordDetailView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WordDetailView.swift; sourceTree = "<group>"; };
+		BB0000020000000000000001 /* WordWebUITests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WordWebUITests.swift; sourceTree = "<group>"; };
+		BB0000020000000000000002 /* WordWebUITests.xctest */ = {isa = PBXFileReference; explicitFileType = wrapper.cfbundle; path = WordWebUITests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
 /* End PBXFileReference section */
 
 /* Begin PBXFrameworksBuildPhase section */
@@ -57,6 +60,7 @@
 			isa = PBXGroup;
 			children = (
 				AA0000040000000000000002 /* WordWeb */,
+				BB0000040000000000000001 /* WordWebUITests */,
 				AA000002000000000000000A /* WordWeb.xcconfig */,
 				AA0000020000000000000007 /* build-word-data.sh */,
 				AA0000020000000000000008 /* WordDataInputs.xcfilelist */,
@@ -89,8 +93,15 @@
 			isa = PBXGroup;
 			children = (
 				AA0000020000000000000006 /* WordWeb.app */,
+				BB0000020000000000000002 /* WordWebUITests.xctest */,
 			);
 			name = Products;
+			sourceTree = "<group>";
+		};
+		BB0000040000000000000001 /* WordWebUITests */ = {
+			isa = PBXGroup;
+			children = (BB0000020000000000000001 /* WordWebUITests.swift */,);
+			path = WordWebUITests;
 			sourceTree = "<group>";
 		};
 /* End PBXGroup section */
@@ -114,7 +125,36 @@
 			productReference = AA0000020000000000000006 /* WordWeb.app */;
 			productType = "com.apple.product-type.application";
 		};
+		BB0000050000000000000001 /* WordWebUITests */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = BB0000080000000000000001;
+			buildPhases = (BB0000030000000000000001 /* Sources */,);
+			buildRules = ();
+			dependencies = (BB0000090000000000000001 /* WordWeb */,);
+			name = WordWebUITests;
+			productName = WordWebUITests;
+			productReference = BB0000020000000000000002;
+			productType = "com.apple.product-type.bundle.ui-testing";
+		};
 /* End PBXNativeTarget section */
+
+/* Begin PBXContainerItemProxy section */
+		BB0000090000000000000002 = {
+			isa = PBXContainerItemProxy;
+			containerPortal = AA0000060000000000000001 /* Project object */;
+			proxyType = 1;
+			remoteGlobalIDString = AA0000050000000000000001;
+			remoteInfo = WordWeb;
+		};
+/* End PBXContainerItemProxy section */
+
+/* Begin PBXTargetDependency section */
+		BB0000090000000000000001 /* WordWeb */ = {
+			isa = PBXTargetDependency;
+			target = AA0000050000000000000001 /* WordWeb */;
+			targetProxy = BB0000090000000000000002;
+		};
+/* End PBXTargetDependency section */
 
 /* Begin PBXProject section */
 		AA0000060000000000000001 /* Project object */ = {
@@ -138,6 +178,7 @@
 			projectRoot = "";
 			targets = (
 				AA0000050000000000000001 /* WordWeb */,
+				BB0000050000000000000001 /* WordWebUITests */,
 			);
 		};
 /* End PBXProject section */
@@ -195,6 +236,12 @@
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
+		BB0000030000000000000001 /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (BB0000010000000000000001 /* WordWebUITests.swift in Sources */,);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
 /* End PBXSourcesBuildPhase section */
 
 /* Begin XCBuildConfiguration section */
@@ -232,6 +279,26 @@
 			};
 			name = Release;
 		};
+		BB0000070000000000000001 /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				GENERATE_INFOPLIST_FILE = YES;
+				INFOPLIST_FILE = "";
+				PRODUCT_BUNDLE_IDENTIFIER = com.wordgame.wordweb.uitests;
+				TEST_TARGET_NAME = WordWeb;
+			};
+			name = Debug;
+		};
+		BB0000070000000000000002 /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				GENERATE_INFOPLIST_FILE = YES;
+				INFOPLIST_FILE = "";
+				PRODUCT_BUNDLE_IDENTIFIER = com.wordgame.wordweb.uitests;
+				TEST_TARGET_NAME = WordWeb;
+			};
+			name = Release;
+		};
 /* End XCBuildConfiguration section */
 
 /* Begin XCConfigurationList section */
@@ -250,6 +317,12 @@
 				AA0000070000000000000003 /* Debug */,
 				AA0000070000000000000004 /* Release */,
 			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Release;
+		};
+		BB0000080000000000000001 /* Build configuration list for WordWebUITests */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (BB0000070000000000000001 /* Debug */, BB0000070000000000000002 /* Release */,);
 			defaultConfigurationIsVisible = 0;
 			defaultConfigurationName = Release;
 		};

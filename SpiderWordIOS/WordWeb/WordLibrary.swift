@@ -240,6 +240,11 @@ struct WordLibrary: Sendable {
         headwords.indices.contains(id) ? headwords[id] : nil
     }
 
+    func firstNode(forBaseID id: Int) -> WordNode? {
+        guard nodeIDsByHeadword.indices.contains(id) else { return nil }
+        return nodeIDsByHeadword[id].first.flatMap(node)
+    }
+
     func edges(from id: Int, direction: WordDirection) -> [WordEdge?] {
         guard nodes.indices.contains(id) else { return [] }
         return direction == .incoming ? incoming[id] : outgoing[id]
