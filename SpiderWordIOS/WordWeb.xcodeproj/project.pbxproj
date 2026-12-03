@@ -24,6 +24,7 @@
 		CC0000010000000000000002 /* KokoroInference.mm in Sources */ = {isa = PBXBuildFile; fileRef = CC0000020000000000000002 /* KokoroInference.mm */; };
 		CC0000010000000000000004 /* KokoroResources in Resources */ = {isa = PBXBuildFile; fileRef = CC0000020000000000000004 /* KokoroResources */; };
 		CC0000010000000000000005 /* onnxruntime in Frameworks */ = {isa = PBXBuildFile; productRef = CC00000A0000000000000001 /* onnxruntime */; };
+		CC0000010000000000000006 /* PrivacyInfo.xcprivacy in Resources */ = {isa = PBXBuildFile; fileRef = CC0000020000000000000006 /* PrivacyInfo.xcprivacy */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXFileReference section */
@@ -51,6 +52,7 @@
 		CC0000020000000000000002 /* KokoroInference.mm */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.cpp.objcpp; path = KokoroInference.mm; sourceTree = "<group>"; };
 		CC0000020000000000000003 /* KokoroInference.h */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; path = KokoroInference.h; sourceTree = "<group>"; };
 		CC0000020000000000000004 /* KokoroResources */ = {isa = PBXFileReference; lastKnownFileType = folder; path = KokoroResources; sourceTree = "<group>"; };
+		CC0000020000000000000006 /* PrivacyInfo.xcprivacy */ = {isa = PBXFileReference; lastKnownFileType = text.xml; path = PrivacyInfo.xcprivacy; sourceTree = "<group>"; };
 /* End PBXFileReference section */
 
 /* Begin PBXFrameworksBuildPhase section */
@@ -96,6 +98,7 @@
 				AA0000020000000000000012 /* WordControls.swift */,
 				AA0000020000000000000013 /* WordSearchView.swift */,
 				AA0000020000000000000014 /* WordDetailView.swift */,
+				CC0000020000000000000006 /* PrivacyInfo.xcprivacy */,
 				AA000002000000000000000B /* Assets.xcassets */,
 				AA000002000000000000000C /* Info.plist */,
 			);
@@ -204,6 +207,7 @@
 			buildActionMask = 2147483647;
 			files = (
 				CC0000010000000000000004 /* KokoroResources in Resources */,
+				CC0000010000000000000006 /* PrivacyInfo.xcprivacy in Resources */,
 				AA0000010000000000000004 /* Assets.xcassets in Resources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
@@ -310,7 +314,7 @@
 			buildSettings = {
 				GENERATE_INFOPLIST_FILE = YES;
 				INFOPLIST_FILE = "";
-				PRODUCT_BUNDLE_IDENTIFIER = com.wordgame.wordweb.uitests;
+				PRODUCT_BUNDLE_IDENTIFIER = com.lihao.spiderword.uitests;
 				TEST_TARGET_NAME = WordWeb;
 			};
 			name = Debug;
@@ -320,7 +324,7 @@
 			buildSettings = {
 				GENERATE_INFOPLIST_FILE = YES;
 				INFOPLIST_FILE = "";
-				PRODUCT_BUNDLE_IDENTIFIER = com.wordgame.wordweb.uitests;
+				PRODUCT_BUNDLE_IDENTIFIER = com.lihao.spiderword.uitests;
 				TEST_TARGET_NAME = WordWeb;
 			};
 			name = Release;

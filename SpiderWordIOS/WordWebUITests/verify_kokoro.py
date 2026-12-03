@@ -33,7 +33,7 @@ def verify(log, pid):
             raise ValueError('The offline playback test sent an HTTP request')
         if row.get('subsystem') == 'com.apple.network' and 'mobile.events.data.microsoft.com' in message:
             raise ValueError('ONNX Runtime attempted to contact its telemetry collector')
-        if row.get('subsystem') != 'com.wordgame.wordweb' or row.get('category') != 'KokoroSpeech':
+        if row.get('subsystem') != 'com.lihao.spiderword' or row.get('category') != 'KokoroSpeech':
             continue
         fields = dict(part.split('=', 1) for part in message.split() if '=' in part)
         event = fields.get('event')

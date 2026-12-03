@@ -118,7 +118,7 @@ final class OfflineSpeech: NSObject, AVAudioPlayerDelegate, AVSpeechSynthesizerD
 
     private let renderer = SpeechRenderer()
     private let output = SpeechOutput()
-    private let log = Logger(subsystem: "com.wordgame.wordweb", category: "KokoroSpeech")
+    private let log = Logger(subsystem: "com.lihao.spiderword", category: "KokoroSpeech")
     private var generation = 0
     private var request: KokoroSynthesisRequest?
     private var work: Task<Void, Never>?
