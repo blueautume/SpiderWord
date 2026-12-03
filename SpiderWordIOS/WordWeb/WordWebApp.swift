@@ -1,0 +1,241 @@
+import SwiftUI
+
+@main
+struct WordWebApp: App {
+    var body: some Scene {
+        WindowGroup { LibraryLoader() }
+    }
+}
+
+private struct LibraryLoader: View {
+    @State private var session: StudySession?
+    @State private var failed = false
+    @State private var attempt = 0
+
+    var body: some View {
+        Group {
+            if let session {
+                StudyWorkspace(session: session)
+            } else if failed {
+                ContentUnavailableView {
+                    Label("无法读取离线词库", systemImage: "book.closed")
+                } actions: {
+                    Button("重新载入") {
+                        failed = false
+                        attempt += 1
+                    }
+                }
+            } else {
+                ProgressView("正在打开词网")
+            }
+        }
+        .task(id: attempt) {
+            guard session == nil else { return }
+            do {
+                let library = try await Task.detached(priority: .userInitiated) {
+                    try WordLibrary.load()
+                }.value
+                try Task.checkCancellation()
+                session = StudySession(library: library)
+            } catch {
+                if !Task.isCancelled { failed = true }
+            }
+        }
+    }
+}
+
+private struct StudyWorkspace: View {
+    @ObservedObject var session: StudySession
+    @Environment(\.scenePhase) private var scenePhase
+    @State private var gamepad = GamepadInput()
+    @FocusState private var keyboardFocused: Bool
+    @State private var heldArrows: Set<KeyEquivalent> = []
+    private var theme: WordTheme { WordTheme(isDark: session.isDark) }
+
+    var body: some View {
+        ZStack {
+            GeometryReader { geometry in
+                let size = geometry.size
+                let gutter = size.width <= 400 ? 10.7 : size.width <= 680 ? 13.3 : min(36, max(16, size.width * 0.03))
+                let top = size.height <= 550 ? 8 : min(24, max(14, size.height * 0.025))
+                let gap = min(13.6, max(7.2, min(size.width, size.height) * 0.0115))
+                let graphPage = session.screen == .graph && session.detailID == nil
+                VStack(spacing: 0) {
+                    WordHeader(session: session)
+                        .padding(.bottom, size.height <= 550 || size.width <= 400 ? 2 : 9)
+                    if graphPage || session.detailID != nil {
+                        WordToolbar(session: session, detailSpeechText: session.detailID == nil ? nil : session.detailSpeechText)
+                            .padding(.bottom, gap)
+                    }
+                    pageContent(viewport: size)
+                }
+                .frame(maxWidth: graphPage ? .infinity : 1120, maxHeight: .infinity, alignment: .top)
+                .padding(.horizontal, gutter)
+                .padding(.top, top)
+                .padding(.bottom, size.height <= 400 ? 6 : 14)
+                .frame(maxWidth: .infinity, maxHeight: .infinity)
+                .overlay {
+                    Rectangle().strokeBorder(theme.rule.opacity(0.42))
+                        .padding(size.width <= 680 ? 4 : 7)
+                        .allowsHitTesting(false)
+                        .accessibilityHidden(true)
+                }
+            }
+            .background { WordPaper(theme: theme) }
+            .allowsHitTesting(!session.isSearching)
+            .accessibilityHidden(session.isSearching)
+            .focusable(interactions: .activate)
+            .focusEffectDisabled()
+            .focused($keyboardFocused)
+            .onKeyPress(phases: [.down, .up, .repeat], action: handleKey)
+
+            if session.isSearching { WordSearchView(session: session) }
+        }
+        .onAppear { keyboardFocused = true }
+        .onChange(of: session.screen) { restoreKeyboard() }
+        .onChange(of: session.detailID) { restoreKeyboard() }
+        .onChange(of: session.isShowingSources) {
+            if session.isShowingSources { cancelKeys() } else { restoreKeyboard() }
+        }
+        .onChange(of: session.isSearching) {
+            if session.isSearching { cancelKeys() } else { restoreKeyboard() }
+        }
+        .statusBarHidden(session.isFullscreen)
+        .persistentSystemOverlays(session.isFullscreen ? .hidden : .automatic)
+        .preferredColorScheme(session.isDark ? .dark : .light)
+        .tint(theme.jade)
+        .onChange(of: scenePhase, initial: true) { _, phase in
+            if phase == .active {
+                gamepad.start(session: session)
+            } else {
+                gamepad.stop()
+                cancelKeys()
+                session.stopSpeech()
+            }
+        }
+        .onDisappear {
+            gamepad.stop()
+            cancelKeys()
+        }
+    }
+
+    @ViewBuilder
+    private func pageContent(viewport: CGSize) -> some View {
+        Group {
+            if let node = session.detailID.flatMap(session.library.node) {
+                WordDetailView(session: session, node: node, selection: $session.detailSelection)
+            } else {
+                switch session.screen {
+                case .graph: ExplorerView(session: session, viewportSize: viewport)
+                case .trail: StudyTrailView(session: session)
+                case .quiz: WordQuizView(session: session)
+                }
+            }
+        }
+        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
+    }
+
+    private func cancelKeys() {
+        heldArrows = []
+        session.cancelAdvanceHold(from: .keyboard)
+        session.cancelAdvanceHold(from: .homeKey)
+    }
+
+    private func restoreKeyboard() {
+        cancelKeys()
+        keyboardFocused = true
+    }
+
+    private func handleKey(_ key: KeyPress) -> KeyPress.Result {
+        guard !session.isSearching, !session.isShowingSources,
+              key.modifiers.intersection([.command, .control, .option]).isEmpty else { return .ignored }
+        let letter = key.characters.lowercased()
+        let holdInput: AdvanceInput? = letter == "y" ? .keyboard : (key.key == .home ? .homeKey : nil)
+        if key.phase == .up {
+            heldArrows.remove(key.key)
+            if let holdInput {
+                session.cancelAdvanceHold(from: holdInput)
+                return .handled
+            }
+            return .ignored
+        }
+        if let holdInput, holdInput == .keyboard || (session.isExploring && !session.ready) {
+            if key.phase == .down { session.beginAdvanceHold(from: holdInput) }
+            return .handled
+        }
+        if let node = session.detailID.flatMap(session.library.node) {
+            guard key.phase == .down else { return .ignored }
+            switch key.key {
+            case .leftArrow: session.detailSelection.selectCategory(.examples)
+            case .upArrow: session.detailSelection.selectCategory(.family)
+            case .rightArrow: session.detailSelection.selectCategory(.origin)
+            case .downArrow: session.detailSelection.selectCategory(.pronunciation)
+            case .pageUp: session.detailSelection.moveEntry(-1, for: node, in: session.library)
+            case .pageDown: session.detailSelection.moveEntry(1, for: node, in: session.library)
+            case .escape: session.detailID = nil
+            default:
+                switch letter {
+                case "d": session.detailID = nil
+                case "r": session.speak(session.detailSpeechText)
+                case "x": session.showChinese.toggle()
+                default: return .ignored
+                }
+            }
+            return .handled
+        }
+        let vectors: [KeyEquivalent: (Int, Int)] = [.upArrow: (0, -1), .downArrow: (0, 1),
+                                                    .leftArrow: (-1, 0), .rightArrow: (1, 0)]
+        if let (x, y) = vectors[key.key] {
+            if session.screen == .graph {
+                heldArrows.insert(key.key)
+                var dx = 0, dy = 0
+                for arrow in heldArrows {
+                    dx += vectors[arrow]?.0 ?? 0
+                    dy += vectors[arrow]?.1 ?? 0
+                }
+                session.handle(.move(dx, dy))
+            } else if session.screen == .quiz && session.quiz?.isSubmitted != true {
+                session.handle(.choice(x, y))
+            } else {
+                session.handle(.move(x, y))
+            }
+            return .handled
+        }
+        guard key.phase == .down else { return .ignored }
+        if key.modifiers.contains(.numericPad), session.isExploring {
+            let keypadSlots = ["8": 0, "2": 1, "4": 2, "6": 3, "7": 4, "9": 5, "3": 6, "1": 7]
+            if let slot = keypadSlots[letter] {
+                if !session.ready, session.edges[slot] != nil { session.selection = slot }
+                return .handled
+            }
+        }
+        switch key.key {
+        case .return:
+            if session.screen == .trail || (session.screen == .quiz && session.quiz?.isSubmitted == true) {
+                session.handle(.advance)
+            } else { session.handle(session.screen == .quiz ? .fill : .confirm) }
+        case .escape where session.isExploring: session.back()
+        case .delete, .deleteForward:
+            if session.screen == .quiz { session.handle(.clear) }
+            else if session.isExploring && key.key == .delete { session.back() }
+            else { return .ignored }
+        case .pageUp where session.screen == .quiz: session.handle(.move(0, -1))
+        case .pageDown where session.screen == .quiz: session.handle(.move(0, 1))
+        default:
+            switch letter {
+            case "/" where session.isExploring && !session.ready: session.isSearching = true
+            case "d" where session.screen != .quiz:
+                if session.isExploring { session.detailID = session.current.id }
+                else { session.handle(.confirm) }
+            case "x": session.handle(.toggleChinese)
+            case "r": session.handle(.speak)
+            case "q", "e":
+                guard session.screen != .trail else { return .ignored }
+                if session.isExploring { session.setDirection(letter == "q" ? .incoming : .outgoing) }
+                else { session.handle(.move(0, letter == "q" ? -1 : 1)) }
+            default: return .ignored
+            }
+        }
+        return .handled
+    }
+}

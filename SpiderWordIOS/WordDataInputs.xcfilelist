@@ -1,0 +1,7 @@
+$(SRCROOT)/build-word-data.sh
+$(SRCROOT)/WordDataSources/graph.js
+$(SRCROOT)/WordDataSources/pos-graph.js
+$(SRCROOT)/WordDataSources/lexicon.js
+$(SRCROOT)/WordDataSources/pos-glosses.js
+$(SRCROOT)/WordDataSources/details-data.js
+$(SRCROOT)/WordDataSources/family-details.js
