@@ -85,7 +85,6 @@ final class StudySession: ObservableObject {
     @Published private var playingButton: SpeechButton?
     @Published private var unavailableButton: SpeechButton?
     private var speechStatusTask: Task<Void, Never>?
-    @Published private(set) var speakingText: String?
     @Published var showChinese: Bool {
         didSet { defaults.set(String(showChinese), forKey: "wordnet-chinese") }
     }
@@ -135,10 +134,7 @@ final class StudySession: ObservableObject {
         self.showChinese = defaults.string(forKey: "wordnet-chinese") != "false"
         let storedRate = defaults.double(forKey: "wordnet-speech-rate")
         self.speechRate = (0.5...1).contains(storedRate) ? storedRate : 1
-        speaker.onFinish = { [weak self] in
-            self?.speakingText = nil
-            self?.playingButton = nil
-        }
+        speaker.onFinish = { [weak self] success in self?.speechFinished(success: success) }
     }
 
     var canGoBack: Bool { !ready && !history.isEmpty }
@@ -310,28 +306,26 @@ final class StudySession: ObservableObject {
         guard rate != speechRate else { return }
         speechRate = rate
         defaults.set(String(rate), forKey: "wordnet-speech-rate")
-        if let speakingText, let playingButton { play(speakingText, on: playingButton) }
+        speaker.setRate(rate)
     }
 
     func speak(_ text: String) {
-        let button: SpeechButton = detailID != nil || screen == .graph ? .word : (screen == .trail ? .trail : .quiz)
-        play(text, on: button)
-    }
-
-    private func play(_ text: String, on button: SpeechButton) {
         guard !text.isEmpty else { return }
+        let button: SpeechButton = detailID != nil || screen == .graph ? .word : (screen == .trail ? .trail : .quiz)
         speechStatusTask?.cancel()
         unavailableButton = nil
-        if speaker.play(text, rate: speechRate) {
-            speakingText = text
-            playingButton = button
-        } else {
-            stopSpeech()
-            unavailableButton = button
-            speechStatusTask = Task { @MainActor [weak self] in
-                do { try await Task.sleep(for: .seconds(3)) } catch { return }
-                self?.unavailableButton = nil
-            }
+        playingButton = button
+        speaker.play(text, rate: speechRate)
+    }
+
+    private func speechFinished(success: Bool) {
+        let button = playingButton
+        playingButton = nil
+        guard !success, let button else { return }
+        unavailableButton = button
+        speechStatusTask = Task { @MainActor [weak self] in
+            do { try await Task.sleep(for: .seconds(3)) } catch { return }
+            self?.unavailableButton = nil
         }
     }
 
@@ -340,7 +334,6 @@ final class StudySession: ObservableObject {
 
     func stopSpeech() {
         speaker.stop()
-        speakingText = nil
         playingButton = nil
     }
 

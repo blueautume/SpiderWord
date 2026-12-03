@@ -30,7 +30,9 @@ extract_data() {
     printf '%s\n' 'Wordnet data attribution' \
         'BNC/COCA word lists: https://www.wgtn.ac.nz/lals/resources/paul-nations-resources/vocabulary-lists' \
         'LLM World of Words: https://github.com/LLMWorldOfWords/LWOW' \
-        'Linguabase: https://www.linguabase.org/'
+        'Linguabase: https://www.linguabase.org/' \
+        '离线朗读：Kokoro-82M v1.0 · af_heart · https://huggingface.co/hexgrad/Kokoro-82M' \
+        '推理运行时：Microsoft ONNX Runtime · https://onnxruntime.ai/'
     extract_data graph wordnetData
     extract_data pos-graph wordnetPosData
     extract_data lexicon wordnetLexicon

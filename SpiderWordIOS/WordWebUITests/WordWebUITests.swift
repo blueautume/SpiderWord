@@ -61,6 +61,77 @@ final class WordWebUITests: XCTestCase {
         XCTAssertNotEqual(element("wordnet.current").value as? String, "已标记")
     }
 
+    func testOfflineSpeechFromWordAndExamples() throws {
+        try launch(words: [], nodes: [apple])
+        let speech = button("wordnet.speech")
+        let slower = button("wordnet.speechSlower")
+        let faster = button("wordnet.speechFaster")
+        let rate = app.descendants(matching: .any).matching(NSPredicate(format: "label == %@", "当前语速")).firstMatch
+        func currentRateStep() throws -> Int {
+            let displayed = try XCTUnwrap(rate.value as? String)
+            let number = try XCTUnwrap(displayed.split(separator: " ").first.flatMap { Double($0) })
+            return Int((number * 10).rounded())
+        }
+        let initialRate = try currentRateStep()
+        addTeardownBlock { @MainActor in
+            if self.app.state != .runningForeground { self.app.activate() }
+            let difference = initialRate - (try currentRateStep())
+            let adjustment = difference > 0 ? faster : slower
+            for _ in 0..<abs(difference) { adjustment.tap() }
+            XCTAssertEqual(try currentRateStep(), initialRate)
+        }
+        for _ in 0..<5 where faster.isEnabled { faster.tap() }
+        XCTAssertFalse(faster.isEnabled)
+
+        XCTAssertEqual(speech.label, "朗读 apple")
+        speech.tap()
+        waitForSpeechToFinish(speech)
+
+        tap("wordnet.details")
+        let first = button("wordnet.detail.entry.0")
+        let second = button("wordnet.detail.entry.1")
+        XCTAssertTrue(first.label.contains("An apple a day keeps the doctor away."))
+        XCTAssertTrue(second.label.contains("My mother often bakes apple pies for us."))
+        first.tap()
+        speech.tap()
+        waitForSpeechToFinish(speech)
+
+        for _ in 0..<5 { slower.tap() }
+        XCTAssertFalse(slower.isEnabled)
+        speech.tap()
+        waitForSpeechToFinish(speech)
+
+        speech.tap()
+        waitForSpeech(speech, playing: true)
+        faster.tap()
+        second.tap()
+        speech.tap()
+        waitForSpeechToFinish(speech)
+
+        speech.tap()
+        waitForSpeech(speech, playing: true)
+        XCUIDevice.shared.press(.home)
+        app.activate()
+        XCTAssertTrue(second.isSelected)
+        waitForSpeech(speech, playing: false)
+
+        speech.tap()
+        waitForSpeechToFinish(speech)
+    }
+
+    private func waitForSpeechToFinish(_ speech: XCUIElement, file: StaticString = #filePath, line: UInt = #line) {
+        waitForSpeech(speech, playing: true, file: file, line: line)
+        waitForSpeech(speech, playing: false, file: file, line: line)
+    }
+
+    private func waitForSpeech(_ speech: XCUIElement, playing: Bool, file: StaticString = #filePath, line: UInt = #line) {
+        let expected = playing ? "正在播放" : ""
+        if (speech.value as? String ?? "") == expected { return }
+        let state = NSPredicate { _, _ in (speech.value as? String ?? "") == expected }
+        let expectation = XCTNSPredicateExpectation(predicate: state, object: nil)
+        XCTAssertEqual(XCTWaiter.wait(for: [expectation], timeout: 30), .completed, file: file, line: line)
+    }
+
     func testOldRoundTrailQuizAndResultSelection() throws {
         try launchReadyRound()
         tap("wordnet.review")

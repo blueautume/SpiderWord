@@ -1,0 +1,34 @@
+Kokoro v1.0 speech resources
+
+The Kokoro-82M v1.0 model and the American English af_heart voice are from
+hexgrad/Kokoro-82M, published under the Apache License, Version 2.0.
+The model card credits the StyleTTS 2 architecture to Li et al. and training
+to @rzvzn. The original model and voice documentation are available at
+https://huggingface.co/hexgrad/Kokoro-82M
+https://huggingface.co/hexgrad/Kokoro-82M/blob/main/VOICES.md
+
+The optimized INT8 ONNX export is by taylorchu. The model and voice collection
+are distributed by thewh1teagle/kokoro-onnx in the model-files-v1.0 release.
+WordWeb includes the release's INT8 ONNX file byte-for-byte. af_heart.f32
+contains only the af_heart array from voices-v1.0.bin, in little-endian
+Float32 order, with all values preserved.
+https://github.com/taylorchu/kokoro-onnx
+https://github.com/thewh1teagle/kokoro-onnx/releases/tag/model-files-v1.0
+
+The model card credits training audio from Koniwa (tnc), CC BY 3.0, and the
+SIWIS French Speech Synthesis Database, CC BY 4.0.
+https://github.com/koniwa/koniwa
+https://creativecommons.org/licenses/by/3.0/
+https://datashare.ed.ac.uk/handle/10283/2353
+https://creativecommons.org/licenses/by/4.0/
+
+The kokoro-onnx Python package is used at resource generation time. Its
+trimming implementation is derived from librosa. This directory includes
+the Apache model license and the software notices for the conversion tools
+and trimming routine. The English text in speech.sqlite3 comes from the
+bundled WordData corpus. Its source credits accompany it in WordData/Credits.txt.
+
+The iOS application uses ONNX Runtime from Microsoft's official NuGet
+package Microsoft.ML.OnnxRuntime 1.32.0, released under the MIT License.
+See LICENSE-ONNX-Runtime.txt and ONNX-Runtime-ThirdPartyNotices.txt.
+https://www.nuget.org/packages/Microsoft.ML.OnnxRuntime/1.32.0

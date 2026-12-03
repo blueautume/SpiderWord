@@ -20,6 +20,10 @@
 		AA0000010000000000000013 /* WordSearchView.swift in Sources */ = {isa = PBXBuildFile; fileRef = AA0000020000000000000013 /* WordSearchView.swift */; };
 		AA0000010000000000000014 /* WordDetailView.swift in Sources */ = {isa = PBXBuildFile; fileRef = AA0000020000000000000014 /* WordDetailView.swift */; };
 		BB0000010000000000000001 /* WordWebUITests.swift in Sources */ = {isa = PBXBuildFile; fileRef = BB0000020000000000000001 /* WordWebUITests.swift */; };
+		CC0000010000000000000001 /* KokoroEngine.swift in Sources */ = {isa = PBXBuildFile; fileRef = CC0000020000000000000001 /* KokoroEngine.swift */; };
+		CC0000010000000000000002 /* KokoroInference.mm in Sources */ = {isa = PBXBuildFile; fileRef = CC0000020000000000000002 /* KokoroInference.mm */; };
+		CC0000010000000000000004 /* KokoroResources in Resources */ = {isa = PBXBuildFile; fileRef = CC0000020000000000000004 /* KokoroResources */; };
+		CC0000010000000000000005 /* onnxruntime in Frameworks */ = {isa = PBXBuildFile; productRef = CC00000A0000000000000001 /* onnxruntime */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXFileReference section */
@@ -43,6 +47,10 @@
 		AA0000020000000000000014 /* WordDetailView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WordDetailView.swift; sourceTree = "<group>"; };
 		BB0000020000000000000001 /* WordWebUITests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WordWebUITests.swift; sourceTree = "<group>"; };
 		BB0000020000000000000002 /* WordWebUITests.xctest */ = {isa = PBXFileReference; explicitFileType = wrapper.cfbundle; path = WordWebUITests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
+		CC0000020000000000000001 /* KokoroEngine.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = KokoroEngine.swift; sourceTree = "<group>"; };
+		CC0000020000000000000002 /* KokoroInference.mm */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.cpp.objcpp; path = KokoroInference.mm; sourceTree = "<group>"; };
+		CC0000020000000000000003 /* KokoroInference.h */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; path = KokoroInference.h; sourceTree = "<group>"; };
+		CC0000020000000000000004 /* KokoroResources */ = {isa = PBXFileReference; lastKnownFileType = folder; path = KokoroResources; sourceTree = "<group>"; };
 /* End PBXFileReference section */
 
 /* Begin PBXFrameworksBuildPhase section */
@@ -50,6 +58,7 @@
 			isa = PBXFrameworksBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
+				CC0000010000000000000005 /* onnxruntime in Frameworks */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -61,6 +70,7 @@
 			children = (
 				AA0000040000000000000002 /* WordWeb */,
 				BB0000040000000000000001 /* WordWebUITests */,
+				CC0000020000000000000004 /* KokoroResources */,
 				AA000002000000000000000A /* WordWeb.xcconfig */,
 				AA0000020000000000000007 /* build-word-data.sh */,
 				AA0000020000000000000008 /* WordDataInputs.xcfilelist */,
@@ -74,6 +84,9 @@
 			children = (
 				AA0000020000000000000001 /* WordWebApp.swift */,
 				AA0000020000000000000002 /* StudySession.swift */,
+				CC0000020000000000000001 /* KokoroEngine.swift */,
+				CC0000020000000000000002 /* KokoroInference.mm */,
+				CC0000020000000000000003 /* KokoroInference.h */,
 				AA0000020000000000000003 /* OfflineSpeech.swift */,
 				AA000002000000000000000D /* WordLibrary.swift */,
 				AA000002000000000000000E /* ExplorerView.swift */,
@@ -121,6 +134,7 @@
 			dependencies = (
 			);
 			name = WordWeb;
+			packageProductDependencies = (CC00000A0000000000000001 /* onnxruntime */,);
 			productName = WordWeb;
 			productReference = AA0000020000000000000006 /* WordWeb.app */;
 			productType = "com.apple.product-type.application";
@@ -173,6 +187,7 @@
 				Base,
 			);
 			mainGroup = AA0000040000000000000001;
+			packageReferences = (CC00000B0000000000000001 /* ONNXRuntime */,);
 			productRefGroup = AA0000040000000000000004 /* Products */;
 			projectDirPath = "";
 			projectRoot = "";
@@ -188,6 +203,7 @@
 			isa = PBXResourcesBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
+				CC0000010000000000000004 /* KokoroResources in Resources */,
 				AA0000010000000000000004 /* Assets.xcassets in Resources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
@@ -224,6 +240,8 @@
 			files = (
 				AA0000010000000000000001 /* WordWebApp.swift in Sources */,
 				AA0000010000000000000002 /* StudySession.swift in Sources */,
+				CC0000010000000000000001 /* KokoroEngine.swift in Sources */,
+				CC0000010000000000000002 /* KokoroInference.mm in Sources */,
 				AA0000010000000000000003 /* OfflineSpeech.swift in Sources */,
 				AA0000010000000000000014 /* WordDetailView.swift in Sources */,
 				AA0000010000000000000013 /* WordSearchView.swift in Sources */,
@@ -269,6 +287,10 @@
 			isa = XCBuildConfiguration;
 			buildSettings = {
 				DEVELOPMENT_TEAM = A82X46N3WS;
+				SWIFT_OBJC_BRIDGING_HEADER = WordWeb/KokoroInference.h;
+				CLANG_CXX_LANGUAGE_STANDARD = "c++17";
+				CLANG_ENABLE_OBJC_ARC = YES;
+				OTHER_LDFLAGS = "$(inherited) -lz";
 			};
 			name = Debug;
 		};
@@ -276,6 +298,10 @@
 			isa = XCBuildConfiguration;
 			buildSettings = {
 				DEVELOPMENT_TEAM = A82X46N3WS;
+				SWIFT_OBJC_BRIDGING_HEADER = WordWeb/KokoroInference.h;
+				CLANG_CXX_LANGUAGE_STANDARD = "c++17";
+				CLANG_ENABLE_OBJC_ARC = YES;
+				OTHER_LDFLAGS = "$(inherited) -lz";
 			};
 			name = Release;
 		};
@@ -300,6 +326,14 @@
 			name = Release;
 		};
 /* End XCBuildConfiguration section */
+
+/* Begin XCLocalSwiftPackageReference section */
+		CC00000B0000000000000001 /* ONNXRuntime */ = {isa = XCLocalSwiftPackageReference; relativePath = Packages/ONNXRuntime; };
+/* End XCLocalSwiftPackageReference section */
+
+/* Begin XCSwiftPackageProductDependency section */
+		CC00000A0000000000000001 /* onnxruntime */ = {isa = XCSwiftPackageProductDependency; productName = onnxruntime; };
+/* End XCSwiftPackageProductDependency section */
 
 /* Begin XCConfigurationList section */
 		AA0000080000000000000001 /* Build configuration list for PBXProject "WordWeb" */ = {
