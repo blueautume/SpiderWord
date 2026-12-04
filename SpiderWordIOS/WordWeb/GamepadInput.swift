@@ -118,7 +118,6 @@ final class GamepadInput {
         let input = Snapshot(gamepad)
         previous = input
         let context = Context(session)
-        // A held stick must return to center before it can act in a different screen or graph.
         if context != self.context {
             resetMotion(from: last, in: context)
         }
@@ -177,7 +176,16 @@ final class GamepadInput {
         if input.lt && !last.lt { session.beginAdvanceHold(from: .leftTrigger) }
 
         if input.a && !last.a {
+            let heldDirection = hover
             session.handle(.confirm)
+            let destination = Context(session)
+            if heldDirection != .neutral, destination.isOpenGraph, destination != context {
+                // Keep pointing at the same compass slot on the new word, even while A is held.
+                resetMotion(from: input, in: destination)
+                leftArmed = true
+                hover = heldDirection
+                session.handle(.move(heldDirection.x, heldDirection.y))
+            }
         }
         else if input.rightShoulder && !last.rightShoulder { session.handle(.fill) }
         else if speak { session.handle(.speak) }
