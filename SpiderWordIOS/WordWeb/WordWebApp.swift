@@ -1,3 +1,4 @@
+import GameController
 import SwiftUI
 
 enum AppBrand {
@@ -16,6 +17,7 @@ struct WordWebApp: App {
 }
 
 private struct LibraryLoader: View {
+    @Environment(\.scenePhase) private var scenePhase
     @State private var session: StudySession?
     @State private var failed = false
     @State private var attempt = 0
@@ -23,7 +25,13 @@ private struct LibraryLoader: View {
     var body: some View {
         Group {
             if let session {
-                StudyWorkspace(session: session)
+                let workspace = StudyWorkspace(session: session, scenePhase: scenePhase)
+                // GamepadInput handles A on press. UIKit must not also activate a button on release.
+                if #available(iOS 18.0, *) {
+                    workspace.handlesGameControllerEvents(matching: .gamepad)
+                } else {
+                    LegacyGamepadHost(workspace: workspace)
+                }
             } else if failed {
                 ContentUnavailableView {
                     Label("无法读取离线词库", systemImage: "book.closed")
@@ -52,9 +60,34 @@ private struct LibraryLoader: View {
     }
 }
 
+// On iOS 17, a GCEventViewController routes controller input for its child views.
+private struct LegacyGamepadHost: UIViewControllerRepresentable {
+    let workspace: StudyWorkspace
+
+    func makeCoordinator() -> UIHostingController<StudyWorkspace> {
+        UIHostingController(rootView: workspace)
+    }
+
+    func makeUIViewController(context: Context) -> GCEventViewController {
+        let controller = GCEventViewController()
+        controller.controllerUserInteractionEnabled = false
+        let host = context.coordinator
+        controller.addChild(host)
+        host.view.frame = controller.view.bounds
+        host.view.autoresizingMask = [.flexibleWidth, .flexibleHeight]
+        controller.view.addSubview(host.view)
+        host.didMove(toParent: controller)
+        return controller
+    }
+
+    func updateUIViewController(_ controller: GCEventViewController, context: Context) {
+        context.coordinator.rootView = workspace
+    }
+}
+
 private struct StudyWorkspace: View {
     @ObservedObject var session: StudySession
-    @Environment(\.scenePhase) private var scenePhase
+    let scenePhase: ScenePhase
     @State private var gamepad = GamepadInput()
     @FocusState private var keyboardFocused: Bool
     @State private var heldArrows: Set<KeyEquivalent> = []
@@ -89,12 +122,15 @@ private struct StudyWorkspace: View {
                         .accessibilityHidden(true)
                 }
             }
-            .background { WordPaper(theme: theme) }
+            .background {
+                // Keep shortcut focus outside the controls so only a focused button draws its ring.
+                WordPaper(theme: theme)
+                    .focusable(interactions: .activate)
+                    .focusEffectDisabled()
+                    .focused($keyboardFocused)
+            }
             .allowsHitTesting(!overlayVisible)
             .accessibilityHidden(overlayVisible)
-            .focusable(interactions: .activate)
-            .focusEffectDisabled()
-            .focused($keyboardFocused)
             .onKeyPress(phases: [.down, .up, .repeat], action: handleKey)
 
             if session.isSearching { WordSearchView(session: session) }
