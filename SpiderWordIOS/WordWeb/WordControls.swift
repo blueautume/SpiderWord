@@ -16,8 +16,6 @@ struct WordTheme {
     var well: Color { color(0xf5f0de, 0x323b30) }
     var tint: Color { jade }
     var translation: Color { color(0x4d5643, 0xc3cbb7) }
-    var stamp: Color { color(0xa64c3e, 0x904e3f) }
-    var stampInk: Color { color(0xffefd1, 0xeed9b6) }
     var outline: Color { color(0xaf9869, 0xa18e5e).opacity(isDark ? 0.26 : 0.24) }
     var action: Color { isDark ? card : color(0xfffaec, 0).opacity(0.86) }
     var actionBorder: Color { isDark ? rule : color(0xab9879, 0).opacity(0.43) }

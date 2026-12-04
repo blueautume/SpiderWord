@@ -31,34 +31,18 @@ struct WordHeader: View {
     private var identity: some View {
         Button(action: session.goHome) {
             HStack(spacing: 9.6) {
-                Canvas { context, size in
-                    let points = [(0.28, 0.28), (0.72, 0.28), (0.50, 0.50), (0.28, 0.72), (0.72, 0.72)]
-                        .map { CGPoint(x: $0.0 * size.width, y: $0.1 * size.height) }
-                    var paths = Path()
-                    paths.move(to: points[0])
-                    paths.addLine(to: points[4])
-                    paths.move(to: points[1])
-                    paths.addLine(to: points[3])
-                    context.stroke(paths, with: .color(theme.stampInk), lineWidth: 1)
-                    for (index, point) in points.enumerated() {
-                        let radius: CGFloat = index == 2 ? 2.4 : 1.6
-                        let dot = CGRect(x: point.x - radius, y: point.y - radius, width: 2 * radius, height: 2 * radius)
-                        context.fill(Path(ellipseIn: dot), with: .color(theme.stampInk))
+                Image(.brandMark)
+                    .resizable()
+                    .frame(width: 32, height: 32)
+                    .clipShape(.rect(cornerRadius: 4.5))
+                    .overlay {
+                        RoundedRectangle(cornerRadius: 4.5)
+                            .strokeBorder(theme.rule.opacity(0.62), lineWidth: 1)
                     }
-                }
-                .frame(width: 32, height: 32)
-                .background(theme.stamp, in: RoundedRectangle(cornerRadius: 4.5))
-                .overlay {
-                    RoundedRectangle(cornerRadius: 4.5)
-                        .strokeBorder(theme.color(0x8c3d32, 0xab6b54), lineWidth: 1)
-                    RoundedRectangle(cornerRadius: 4)
-                        .strokeBorder(theme.color(0xdb9b6a, 0xd6a17d).opacity(0.47), lineWidth: 2)
-                        .padding(1)
-                }
-                .rotationEffect(.degrees(-4))
-                .accessibilityHidden(true)
+                    .rotationEffect(.degrees(-4))
+                    .accessibilityHidden(true)
 
-                Text("词网")
+                Text(verbatim: AppBrand.displayName)
                     .font(WordTheme.chinese(size: 24.8, relativeTo: .title2))
                     .tracking(1.8)
                     .foregroundStyle(theme.ink)
@@ -68,7 +52,7 @@ struct WordHeader: View {
             .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
-        .accessibilityLabel("词网首页")
+        .accessibilityLabel("返回首页")
         .accessibilityIdentifier("wordnet.home")
         .fixedSize(horizontal: true, vertical: false)
     }

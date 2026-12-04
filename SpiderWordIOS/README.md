@@ -1,4 +1,4 @@
-# 词网 iOS
+# 蜘蛛单词（SpiderWord）iOS
 
 用 Xcode 打开 `WordWeb.xcodeproj`，选择 `WordWeb` 和一台 iPad 模拟器后运行。支持 iPadOS 17、iOS 17 及以上版本。真机签名可在 **Signing & Capabilities** 中设置。
 
@@ -9,3 +9,20 @@
 探索和详情的操作键在顶部，词链回顾和测验的操作键在面板底部。探索时左摇杆选词、A 确认、右摇杆直达，RT 朗读选中的词。长按 LT 约 0.65 秒可标记或取消标记，点击屏幕的「标记」按钮立即生效。交卷后可在题目和候选词之间移动，查详情或朗读，再返回原位置。
 
 使用相同的 App 标识符覆盖安装时，原 iOS 版本的词链进度、中文开关、主题和语速会沿用。
+
+## Apple Watch
+
+手表版支持 watchOS 11 及以上。可在同一个工程选择 `SpiderWordWatch` 和手表模拟器运行。安装 `WordWeb` 到配对的 iPhone 时，构建产物包含配套的手表 App。
+
+四宫格左上可点按重读当前词，点另外三格可前往关联的名词、动词或形容词，并自动朗读一次。向左滑看例句，英文句中会标出当前词；点例句可朗读，转动数码表冠可滚动。向右滑进入设置，可切换来路／去路和浅色／深色，也可调节朗读速度与音量。手表版默认浅色，会记住手动选择的外观。
+
+手表首版把 7,000 条 Kokoro `af_heart` 单词语音存为一份带索引的 24 kbps 单声道 AAC 文件。全部词图、中文释义和双语例句随包提供，英文例句用 watchOS 的英语语音朗读。Debug 构建用于验证隐藏时钟的全屏布局，Release 构建给系统时间留出顶部空间。
+
+词库数据更新后，从仓库根目录运行以下命令重生成手表资源。音频脚本用于构建资源，其 Python 依赖无需安装在手表上。更新 Kokoro 资源的顺序见[离线朗读资源说明](scripts/Kokoro-resources.md)。
+
+```sh
+python3 SpiderWordIOS/scripts/generate-watch-library.py
+python3 -m venv /tmp/spiderword-watch-audio-venv
+/tmp/spiderword-watch-audio-venv/bin/python -m pip install numpy onnxruntime
+/tmp/spiderword-watch-audio-venv/bin/python SpiderWordIOS/scripts/generate-watch-audio.py
+```

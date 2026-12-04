@@ -19,13 +19,39 @@
 		AA0000010000000000000012 /* WordControls.swift in Sources */ = {isa = PBXBuildFile; fileRef = AA0000020000000000000012 /* WordControls.swift */; };
 		AA0000010000000000000013 /* WordSearchView.swift in Sources */ = {isa = PBXBuildFile; fileRef = AA0000020000000000000013 /* WordSearchView.swift */; };
 		AA0000010000000000000014 /* WordDetailView.swift in Sources */ = {isa = PBXBuildFile; fileRef = AA0000020000000000000014 /* WordDetailView.swift */; };
+		AA0000010000000000000015 /* InfoPlist.strings in Resources */ = {isa = PBXBuildFile; fileRef = AA00000C0000000000000001 /* InfoPlist.strings */; };
 		BB0000010000000000000001 /* WordWebUITests.swift in Sources */ = {isa = PBXBuildFile; fileRef = BB0000020000000000000001 /* WordWebUITests.swift */; };
 		CC0000010000000000000001 /* KokoroEngine.swift in Sources */ = {isa = PBXBuildFile; fileRef = CC0000020000000000000001 /* KokoroEngine.swift */; };
 		CC0000010000000000000002 /* KokoroInference.mm in Sources */ = {isa = PBXBuildFile; fileRef = CC0000020000000000000002 /* KokoroInference.mm */; };
 		CC0000010000000000000004 /* KokoroResources in Resources */ = {isa = PBXBuildFile; fileRef = CC0000020000000000000004 /* KokoroResources */; };
 		CC0000010000000000000005 /* onnxruntime in Frameworks */ = {isa = PBXBuildFile; productRef = CC00000A0000000000000001 /* onnxruntime */; };
 		CC0000010000000000000006 /* PrivacyInfo.xcprivacy in Resources */ = {isa = PBXBuildFile; fileRef = CC0000020000000000000006 /* PrivacyInfo.xcprivacy */; };
+		DD0000010000000000000001 /* SpiderWordWatchApp.swift in Sources */ = {isa = PBXBuildFile; fileRef = DD0000020000000000000001 /* SpiderWordWatchApp.swift */; };
+		DD0000010000000000000002 /* WatchExplorerView.swift in Sources */ = {isa = PBXBuildFile; fileRef = DD0000020000000000000002 /* WatchExplorerView.swift */; };
+		DD0000010000000000000003 /* WatchLibrary.swift in Sources */ = {isa = PBXBuildFile; fileRef = DD0000020000000000000003 /* WatchLibrary.swift */; };
+		DD0000010000000000000004 /* WatchSpeaker.swift in Sources */ = {isa = PBXBuildFile; fileRef = DD0000020000000000000004 /* WatchSpeaker.swift */; };
+		DD0000010000000000000005 /* Assets.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = DD0000020000000000000005 /* Assets.xcassets */; };
+		DD0000010000000000000006 /* PrivacyInfo.xcprivacy in Resources */ = {isa = PBXBuildFile; fileRef = DD0000020000000000000006 /* PrivacyInfo.xcprivacy */; };
+		DD0000010000000000000007 /* WatchLibrary.zlib in Resources */ = {isa = PBXBuildFile; fileRef = DD0000020000000000000007 /* WatchLibrary.zlib */; };
+		DD0000010000000000000008 /* words.aacpack in Resources */ = {isa = PBXBuildFile; fileRef = DD0000020000000000000008 /* words.aacpack */; };
+		DD0000010000000000000009 /* WatchCredits.txt in Resources */ = {isa = PBXBuildFile; fileRef = DD0000020000000000000009 /* WatchCredits.txt */; };
+		DD000001000000000000000A /* LICENSE-Apache-2.0.txt in Resources */ = {isa = PBXBuildFile; fileRef = DD000002000000000000000A /* LICENSE-Apache-2.0.txt */; };
+		DD000001000000000000000B /* NOTICE.txt in Resources */ = {isa = PBXBuildFile; fileRef = DD000002000000000000000B /* NOTICE.txt */; };
+		DD000001000000000000000C /* SpiderWordWatch.app in Embed Watch Content */ = {isa = PBXBuildFile; fileRef = DD000002000000000000000E /* SpiderWordWatch.app */; };
+		DD000001000000000000000D /* InfoPlist.strings in Resources */ = {isa = PBXBuildFile; fileRef = AA00000C0000000000000001 /* InfoPlist.strings */; };
 /* End PBXBuildFile section */
+
+/* Begin PBXCopyFilesBuildPhase section */
+		DD0000030000000000000004 /* Embed Watch Content */ = {
+			isa = PBXCopyFilesBuildPhase;
+			buildActionMask = 2147483647;
+			dstPath = "$(CONTENTS_FOLDER_PATH)/Watch";
+			dstSubfolderSpec = 16;
+			files = (DD000001000000000000000C /* SpiderWordWatch.app in Embed Watch Content */,);
+			name = "Embed Watch Content";
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXCopyFilesBuildPhase section */
 
 /* Begin PBXFileReference section */
 		AA0000020000000000000001 /* WordWebApp.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WordWebApp.swift; sourceTree = "<group>"; };
@@ -46,6 +72,9 @@
 		AA0000020000000000000012 /* WordControls.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WordControls.swift; sourceTree = "<group>"; };
 		AA0000020000000000000013 /* WordSearchView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WordSearchView.swift; sourceTree = "<group>"; };
 		AA0000020000000000000014 /* WordDetailView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WordDetailView.swift; sourceTree = "<group>"; };
+		AA0000020000000000000015 /* en */ = {isa = PBXFileReference; lastKnownFileType = text.plist.strings; name = en; path = en.lproj/InfoPlist.strings; sourceTree = "<group>"; };
+		AA0000020000000000000016 /* zh-Hans */ = {isa = PBXFileReference; lastKnownFileType = text.plist.strings; name = "zh-Hans"; path = "zh-Hans.lproj/InfoPlist.strings"; sourceTree = "<group>"; };
+		AA0000020000000000000017 /* zh-Hant */ = {isa = PBXFileReference; lastKnownFileType = text.plist.strings; name = "zh-Hant"; path = "zh-Hant.lproj/InfoPlist.strings"; sourceTree = "<group>"; };
 		BB0000020000000000000001 /* WordWebUITests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WordWebUITests.swift; sourceTree = "<group>"; };
 		BB0000020000000000000002 /* WordWebUITests.xctest */ = {isa = PBXFileReference; explicitFileType = wrapper.cfbundle; path = WordWebUITests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
 		CC0000020000000000000001 /* KokoroEngine.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = KokoroEngine.swift; sourceTree = "<group>"; };
@@ -53,6 +82,20 @@
 		CC0000020000000000000003 /* KokoroInference.h */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; path = KokoroInference.h; sourceTree = "<group>"; };
 		CC0000020000000000000004 /* KokoroResources */ = {isa = PBXFileReference; lastKnownFileType = folder; path = KokoroResources; sourceTree = "<group>"; };
 		CC0000020000000000000006 /* PrivacyInfo.xcprivacy */ = {isa = PBXFileReference; lastKnownFileType = text.xml; path = PrivacyInfo.xcprivacy; sourceTree = "<group>"; };
+		DD0000020000000000000001 /* SpiderWordWatchApp.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SpiderWordWatchApp.swift; sourceTree = "<group>"; };
+		DD0000020000000000000002 /* WatchExplorerView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WatchExplorerView.swift; sourceTree = "<group>"; };
+		DD0000020000000000000003 /* WatchLibrary.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WatchLibrary.swift; sourceTree = "<group>"; };
+		DD0000020000000000000004 /* WatchSpeaker.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WatchSpeaker.swift; sourceTree = "<group>"; };
+		DD0000020000000000000005 /* Assets.xcassets */ = {isa = PBXFileReference; lastKnownFileType = folder.assetcatalog; path = Assets.xcassets; sourceTree = "<group>"; };
+		DD0000020000000000000006 /* PrivacyInfo.xcprivacy */ = {isa = PBXFileReference; lastKnownFileType = text.xml; path = PrivacyInfo.xcprivacy; sourceTree = "<group>"; };
+		DD0000020000000000000007 /* WatchLibrary.zlib */ = {isa = PBXFileReference; lastKnownFileType = file; path = WatchLibrary.zlib; sourceTree = "<group>"; };
+		DD0000020000000000000008 /* words.aacpack */ = {isa = PBXFileReference; lastKnownFileType = file; path = words.aacpack; sourceTree = "<group>"; };
+		DD0000020000000000000009 /* WatchCredits.txt */ = {isa = PBXFileReference; lastKnownFileType = text; path = WatchCredits.txt; sourceTree = "<group>"; };
+		DD000002000000000000000A /* LICENSE-Apache-2.0.txt */ = {isa = PBXFileReference; lastKnownFileType = text; name = "LICENSE-Apache-2.0.txt"; path = "KokoroResources/LICENSE-Apache-2.0.txt"; sourceTree = SOURCE_ROOT; };
+		DD000002000000000000000B /* NOTICE.txt */ = {isa = PBXFileReference; lastKnownFileType = text; name = NOTICE.txt; path = KokoroResources/NOTICE.txt; sourceTree = SOURCE_ROOT; };
+		DD000002000000000000000C /* SpiderWord.xcconfig */ = {isa = PBXFileReference; lastKnownFileType = text.xcconfig; path = SpiderWord.xcconfig; sourceTree = "<group>"; };
+		DD000002000000000000000D /* SpiderWordWatch.xcconfig */ = {isa = PBXFileReference; lastKnownFileType = text.xcconfig; path = SpiderWordWatch.xcconfig; sourceTree = "<group>"; };
+		DD000002000000000000000E /* SpiderWordWatch.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = SpiderWordWatch.app; sourceTree = BUILT_PRODUCTS_DIR; };
 /* End PBXFileReference section */
 
 /* Begin PBXFrameworksBuildPhase section */
@@ -64,6 +107,12 @@
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
+		DD0000030000000000000002 /* Frameworks */ = {
+			isa = PBXFrameworksBuildPhase;
+			buildActionMask = 2147483647;
+			files = ();
+			runOnlyForDeploymentPostprocessing = 0;
+		};
 /* End PBXFrameworksBuildPhase section */
 
 /* Begin PBXGroup section */
@@ -71,9 +120,13 @@
 			isa = PBXGroup;
 			children = (
 				AA0000040000000000000002 /* WordWeb */,
+				DD0000040000000000000001 /* SpiderWordWatch */,
 				BB0000040000000000000001 /* WordWebUITests */,
 				CC0000020000000000000004 /* KokoroResources */,
+				DD0000040000000000000002 /* WatchResources */,
+				DD000002000000000000000C /* SpiderWord.xcconfig */,
 				AA000002000000000000000A /* WordWeb.xcconfig */,
+				DD000002000000000000000D /* SpiderWordWatch.xcconfig */,
 				AA0000020000000000000007 /* build-word-data.sh */,
 				AA0000020000000000000008 /* WordDataInputs.xcfilelist */,
 				AA0000020000000000000009 /* WordDataOutputs.xcfilelist */,
@@ -101,6 +154,7 @@
 				CC0000020000000000000006 /* PrivacyInfo.xcprivacy */,
 				AA000002000000000000000B /* Assets.xcassets */,
 				AA000002000000000000000C /* Info.plist */,
+				AA00000C0000000000000001 /* InfoPlist.strings */,
 			);
 			path = WordWeb;
 			sourceTree = "<group>";
@@ -109,6 +163,7 @@
 			isa = PBXGroup;
 			children = (
 				AA0000020000000000000006 /* WordWeb.app */,
+				DD000002000000000000000E /* SpiderWordWatch.app */,
 				BB0000020000000000000002 /* WordWebUITests.xctest */,
 			);
 			name = Products;
@@ -118,6 +173,31 @@
 			isa = PBXGroup;
 			children = (BB0000020000000000000001 /* WordWebUITests.swift */,);
 			path = WordWebUITests;
+			sourceTree = "<group>";
+		};
+		DD0000040000000000000001 /* SpiderWordWatch */ = {
+			isa = PBXGroup;
+			children = (
+				DD0000020000000000000001 /* SpiderWordWatchApp.swift */,
+				DD0000020000000000000002 /* WatchExplorerView.swift */,
+				DD0000020000000000000003 /* WatchLibrary.swift */,
+				DD0000020000000000000004 /* WatchSpeaker.swift */,
+				DD0000020000000000000005 /* Assets.xcassets */,
+				DD0000020000000000000006 /* PrivacyInfo.xcprivacy */,
+			);
+			path = SpiderWordWatch;
+			sourceTree = "<group>";
+		};
+		DD0000040000000000000002 /* WatchResources */ = {
+			isa = PBXGroup;
+			children = (
+				DD0000020000000000000007 /* WatchLibrary.zlib */,
+				DD0000020000000000000008 /* words.aacpack */,
+				DD0000020000000000000009 /* WatchCredits.txt */,
+				DD000002000000000000000A /* LICENSE-Apache-2.0.txt */,
+				DD000002000000000000000B /* NOTICE.txt */,
+			);
+			path = WatchResources;
 			sourceTree = "<group>";
 		};
 /* End PBXGroup section */
@@ -131,11 +211,11 @@
 				AA0000030000000000000002 /* Frameworks */,
 				AA0000030000000000000003 /* Resources */,
 				AA0000030000000000000004 /* Bundle Offline Wordnet */,
+				DD0000030000000000000004 /* Embed Watch Content */,
 			);
 			buildRules = (
 			);
-			dependencies = (
-			);
+			dependencies = (DD0000090000000000000001 /* SpiderWordWatch */,);
 			name = WordWeb;
 			packageProductDependencies = (CC00000A0000000000000001 /* onnxruntime */,);
 			productName = WordWeb;
@@ -153,6 +233,21 @@
 			productReference = BB0000020000000000000002;
 			productType = "com.apple.product-type.bundle.ui-testing";
 		};
+		DD0000050000000000000001 /* SpiderWordWatch */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = DD0000080000000000000001 /* Build configuration list for PBXNativeTarget "SpiderWordWatch" */;
+			buildPhases = (
+				DD0000030000000000000001 /* Sources */,
+				DD0000030000000000000002 /* Frameworks */,
+				DD0000030000000000000003 /* Resources */,
+			);
+			buildRules = ();
+			dependencies = ();
+			name = SpiderWordWatch;
+			productName = SpiderWordWatch;
+			productReference = DD000002000000000000000E /* SpiderWordWatch.app */;
+			productType = "com.apple.product-type.application";
+		};
 /* End PBXNativeTarget section */
 
 /* Begin PBXContainerItemProxy section */
@@ -163,6 +258,13 @@
 			remoteGlobalIDString = AA0000050000000000000001;
 			remoteInfo = WordWeb;
 		};
+		DD0000090000000000000002 = {
+			isa = PBXContainerItemProxy;
+			containerPortal = AA0000060000000000000001 /* Project object */;
+			proxyType = 1;
+			remoteGlobalIDString = DD0000050000000000000001;
+			remoteInfo = SpiderWordWatch;
+		};
 /* End PBXContainerItemProxy section */
 
 /* Begin PBXTargetDependency section */
@@ -170,6 +272,11 @@
 			isa = PBXTargetDependency;
 			target = AA0000050000000000000001 /* WordWeb */;
 			targetProxy = BB0000090000000000000002;
+		};
+		DD0000090000000000000001 /* SpiderWordWatch */ = {
+			isa = PBXTargetDependency;
+			target = DD0000050000000000000001 /* SpiderWordWatch */;
+			targetProxy = DD0000090000000000000002;
 		};
 /* End PBXTargetDependency section */
 
@@ -186,6 +293,7 @@
 			hasScannedForEncodings = 0;
 			knownRegions = (
 				"zh-Hans",
+				"zh-Hant",
 				en,
 				Base,
 			);
@@ -196,6 +304,7 @@
 			projectRoot = "";
 			targets = (
 				AA0000050000000000000001 /* WordWeb */,
+				DD0000050000000000000001 /* SpiderWordWatch */,
 				BB0000050000000000000001 /* WordWebUITests */,
 			);
 		};
@@ -209,10 +318,39 @@
 				CC0000010000000000000004 /* KokoroResources in Resources */,
 				CC0000010000000000000006 /* PrivacyInfo.xcprivacy in Resources */,
 				AA0000010000000000000004 /* Assets.xcassets in Resources */,
+				AA0000010000000000000015 /* InfoPlist.strings in Resources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		DD0000030000000000000003 /* Resources */ = {
+			isa = PBXResourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				DD0000010000000000000005 /* Assets.xcassets in Resources */,
+				DD0000010000000000000006 /* PrivacyInfo.xcprivacy in Resources */,
+				DD0000010000000000000007 /* WatchLibrary.zlib in Resources */,
+				DD0000010000000000000008 /* words.aacpack in Resources */,
+				DD0000010000000000000009 /* WatchCredits.txt in Resources */,
+				DD000001000000000000000A /* LICENSE-Apache-2.0.txt in Resources */,
+				DD000001000000000000000B /* NOTICE.txt in Resources */,
+				DD000001000000000000000D /* InfoPlist.strings in Resources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
 /* End PBXResourcesBuildPhase section */
+
+/* Begin PBXVariantGroup section */
+		AA00000C0000000000000001 /* InfoPlist.strings */ = {
+			isa = PBXVariantGroup;
+			children = (
+				AA0000020000000000000015 /* en */,
+				AA0000020000000000000016 /* zh-Hans */,
+				AA0000020000000000000017 /* zh-Hant */,
+			);
+			name = InfoPlist.strings;
+			sourceTree = "<group>";
+		};
+/* End PBXVariantGroup section */
 
 /* Begin PBXShellScriptBuildPhase section */
 		AA0000030000000000000004 /* Bundle Offline Wordnet */ = {
@@ -264,12 +402,23 @@
 			files = (BB0000010000000000000001 /* WordWebUITests.swift in Sources */,);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
+		DD0000030000000000000001 /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				DD0000010000000000000001 /* SpiderWordWatchApp.swift in Sources */,
+				DD0000010000000000000002 /* WatchExplorerView.swift in Sources */,
+				DD0000010000000000000003 /* WatchLibrary.swift in Sources */,
+				DD0000010000000000000004 /* WatchSpeaker.swift in Sources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
 /* End PBXSourcesBuildPhase section */
 
 /* Begin XCBuildConfiguration section */
 		AA0000070000000000000001 /* Debug */ = {
 			isa = XCBuildConfiguration;
-			baseConfigurationReference = AA000002000000000000000A /* WordWeb.xcconfig */;
+			baseConfigurationReference = DD000002000000000000000C /* SpiderWord.xcconfig */;
 			buildSettings = {
 				DEBUG_INFORMATION_FORMAT = dwarf;
 				ENABLE_TESTABILITY = YES;
@@ -280,7 +429,7 @@
 		};
 		AA0000070000000000000002 /* Release */ = {
 			isa = XCBuildConfiguration;
-			baseConfigurationReference = AA000002000000000000000A /* WordWeb.xcconfig */;
+			baseConfigurationReference = DD000002000000000000000C /* SpiderWord.xcconfig */;
 			buildSettings = {
 				DEBUG_INFORMATION_FORMAT = "dwarf-with-dsym";
 				SWIFT_COMPILATION_MODE = wholemodule;
@@ -289,6 +438,7 @@
 		};
 		AA0000070000000000000003 /* Debug */ = {
 			isa = XCBuildConfiguration;
+			baseConfigurationReference = AA000002000000000000000A /* WordWeb.xcconfig */;
 			buildSettings = {
 				DEVELOPMENT_TEAM = A82X46N3WS;
 				SWIFT_OBJC_BRIDGING_HEADER = WordWeb/KokoroInference.h;
@@ -300,6 +450,7 @@
 		};
 		AA0000070000000000000004 /* Release */ = {
 			isa = XCBuildConfiguration;
+			baseConfigurationReference = AA000002000000000000000A /* WordWeb.xcconfig */;
 			buildSettings = {
 				DEVELOPMENT_TEAM = A82X46N3WS;
 				SWIFT_OBJC_BRIDGING_HEADER = WordWeb/KokoroInference.h;
@@ -311,6 +462,7 @@
 		};
 		BB0000070000000000000001 /* Debug */ = {
 			isa = XCBuildConfiguration;
+			baseConfigurationReference = AA000002000000000000000A /* WordWeb.xcconfig */;
 			buildSettings = {
 				GENERATE_INFOPLIST_FILE = YES;
 				INFOPLIST_FILE = "";
@@ -321,12 +473,25 @@
 		};
 		BB0000070000000000000002 /* Release */ = {
 			isa = XCBuildConfiguration;
+			baseConfigurationReference = AA000002000000000000000A /* WordWeb.xcconfig */;
 			buildSettings = {
 				GENERATE_INFOPLIST_FILE = YES;
 				INFOPLIST_FILE = "";
 				PRODUCT_BUNDLE_IDENTIFIER = com.lihao.spiderword.uitests;
 				TEST_TARGET_NAME = WordWeb;
 			};
+			name = Release;
+		};
+		DD0000070000000000000001 /* Debug */ = {
+			isa = XCBuildConfiguration;
+			baseConfigurationReference = DD000002000000000000000D /* SpiderWordWatch.xcconfig */;
+			buildSettings = {};
+			name = Debug;
+		};
+		DD0000070000000000000002 /* Release */ = {
+			isa = XCBuildConfiguration;
+			baseConfigurationReference = DD000002000000000000000D /* SpiderWordWatch.xcconfig */;
+			buildSettings = {};
 			name = Release;
 		};
 /* End XCBuildConfiguration section */
@@ -361,6 +526,15 @@
 		BB0000080000000000000001 /* Build configuration list for WordWebUITests */ = {
 			isa = XCConfigurationList;
 			buildConfigurations = (BB0000070000000000000001 /* Debug */, BB0000070000000000000002 /* Release */,);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Release;
+		};
+		DD0000080000000000000001 /* Build configuration list for PBXNativeTarget "SpiderWordWatch" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				DD0000070000000000000001 /* Debug */,
+				DD0000070000000000000002 /* Release */,
+			);
 			defaultConfigurationIsVisible = 0;
 			defaultConfigurationName = Release;
 		};

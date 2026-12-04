@@ -1,5 +1,9 @@
 import SwiftUI
 
+enum AppBrand {
+    static let displayName = Bundle.main.object(forInfoDictionaryKey: "CFBundleDisplayName") as? String ?? "SpiderWord"
+}
+
 @main
 struct WordWebApp: App {
     var body: some Scene {
@@ -30,7 +34,7 @@ private struct LibraryLoader: View {
                     }
                 }
             } else {
-                ProgressView("正在打开词网")
+                ProgressView("正在打开 \(AppBrand.displayName)")
             }
         }
         .task(id: attempt) {

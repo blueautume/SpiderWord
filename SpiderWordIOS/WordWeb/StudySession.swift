@@ -11,7 +11,7 @@ enum AdvanceInput { case keyboard, homeKey, gamepad, markKey, leftTrigger }
 
 enum WorkspaceTool: String, CaseIterable, Identifiable {
     case search = "找词", theme = "切换主题"
-    case credits = "数据署名", home = "词网首页"
+    case credits = "数据署名", home = "首页"
     var id: Self { self }
 }
 
