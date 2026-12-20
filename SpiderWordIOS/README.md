@@ -1,4 +1,4 @@
-# 蜘蛛单词（SpiderWord）iOS
+# 蜘蛛单词（SpiderWord）
 
 用 Xcode 打开 `WordWeb.xcodeproj`，选择 `WordWeb` 和一台 iPad 模拟器后运行。支持 iPadOS 17、iOS 17 及以上版本。真机签名可在 **Signing & Capabilities** 中设置。
 
@@ -9,6 +9,12 @@
 探索和详情的操作键在顶部，词链回顾和测验的操作键在面板底部。探索时左摇杆选词、A 确认、右摇杆直达，RT 朗读选中的词。长按 LT 约 0.65 秒可标记或取消标记，点击屏幕的「标记」按钮立即生效。交卷后可在题目和候选词之间移动，查详情或朗读，再返回原位置。
 
 使用相同的 App 标识符覆盖安装时，原 iOS 版本的词链进度、中文开关、主题和语速会沿用。
+
+## macOS
+
+在 Xcode 中选择 `SpiderWordMac` 和 **My Mac** 后运行。支持 macOS 26.0 及以上的 Apple 芯片 Mac。原生 SwiftUI 窗口可调整大小，使用相同的词库、学习规则和 Kokoro 离线语音。词链、标记与偏好保存在这台 Mac。
+
+点击周围的词卡前往关联词，点击中心词卡打开详情。也可以用方向键选词、回车前往、Esc 返回、⌘F 找词、R 朗读。连接实体手柄后可使用与 iPad 相同的按键。
 
 ## Apple Watch
 

@@ -39,6 +39,25 @@
 		DD000001000000000000000B /* NOTICE.txt in Resources */ = {isa = PBXBuildFile; fileRef = DD000002000000000000000B /* NOTICE.txt */; };
 		DD000001000000000000000C /* SpiderWordWatch.app in Embed Watch Content */ = {isa = PBXBuildFile; fileRef = DD000002000000000000000E /* SpiderWordWatch.app */; };
 		DD000001000000000000000D /* InfoPlist.strings in Resources */ = {isa = PBXBuildFile; fileRef = AA00000C0000000000000001 /* InfoPlist.strings */; };
+		EE0000010000000000000001 /* WordWebApp.swift in Sources */ = {isa = PBXBuildFile; fileRef = AA0000020000000000000001 /* WordWebApp.swift */; };
+		EE0000010000000000000002 /* StudySession.swift in Sources */ = {isa = PBXBuildFile; fileRef = AA0000020000000000000002 /* StudySession.swift */; };
+		EE0000010000000000000003 /* OfflineSpeech.swift in Sources */ = {isa = PBXBuildFile; fileRef = AA0000020000000000000003 /* OfflineSpeech.swift */; };
+		EE0000010000000000000004 /* Assets.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = AA000002000000000000000B /* Assets.xcassets */; };
+		EE000001000000000000000D /* WordLibrary.swift in Sources */ = {isa = PBXBuildFile; fileRef = AA000002000000000000000D /* WordLibrary.swift */; };
+		EE000001000000000000000E /* ExplorerView.swift in Sources */ = {isa = PBXBuildFile; fileRef = AA000002000000000000000E /* ExplorerView.swift */; };
+		EE000001000000000000000F /* StudyViews.swift in Sources */ = {isa = PBXBuildFile; fileRef = AA000002000000000000000F /* StudyViews.swift */; };
+		EE0000010000000000000010 /* WordQuiz.swift in Sources */ = {isa = PBXBuildFile; fileRef = AA0000020000000000000010 /* WordQuiz.swift */; };
+		EE0000010000000000000011 /* GamepadInput.swift in Sources */ = {isa = PBXBuildFile; fileRef = AA0000020000000000000011 /* GamepadInput.swift */; };
+		EE0000010000000000000012 /* WordControls.swift in Sources */ = {isa = PBXBuildFile; fileRef = AA0000020000000000000012 /* WordControls.swift */; };
+		EE0000010000000000000013 /* WordSearchView.swift in Sources */ = {isa = PBXBuildFile; fileRef = AA0000020000000000000013 /* WordSearchView.swift */; };
+		EE0000010000000000000014 /* WordDetailView.swift in Sources */ = {isa = PBXBuildFile; fileRef = AA0000020000000000000014 /* WordDetailView.swift */; };
+		EE0000010000000000000015 /* InfoPlist.strings in Resources */ = {isa = PBXBuildFile; fileRef = AA00000C0000000000000001 /* InfoPlist.strings */; };
+		EE0000110000000000000001 /* KokoroEngine.swift in Sources */ = {isa = PBXBuildFile; fileRef = CC0000020000000000000001 /* KokoroEngine.swift */; };
+		EE0000110000000000000002 /* KokoroInference.mm in Sources */ = {isa = PBXBuildFile; fileRef = CC0000020000000000000002 /* KokoroInference.mm */; };
+		EE0000110000000000000004 /* KokoroResources in Resources */ = {isa = PBXBuildFile; fileRef = CC0000020000000000000004 /* KokoroResources */; };
+		EE0000110000000000000005 /* onnxruntimeMac in Frameworks */ = {isa = PBXBuildFile; productRef = EE00000A0000000000000001 /* onnxruntimeMac */; };
+		EE0000110000000000000006 /* PrivacyInfo.xcprivacy in Resources */ = {isa = PBXBuildFile; fileRef = CC0000020000000000000006 /* PrivacyInfo.xcprivacy */; };
+		FF0000010000000000000001 /* WordWebMacUITests.swift in Sources */ = {isa = PBXBuildFile; fileRef = FF0000020000000000000001 /* WordWebMacUITests.swift */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXCopyFilesBuildPhase section */
@@ -96,6 +115,11 @@
 		DD000002000000000000000C /* SpiderWord.xcconfig */ = {isa = PBXFileReference; lastKnownFileType = text.xcconfig; path = SpiderWord.xcconfig; sourceTree = "<group>"; };
 		DD000002000000000000000D /* SpiderWordWatch.xcconfig */ = {isa = PBXFileReference; lastKnownFileType = text.xcconfig; path = SpiderWordWatch.xcconfig; sourceTree = "<group>"; };
 		DD000002000000000000000E /* SpiderWordWatch.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = SpiderWordWatch.app; sourceTree = BUILT_PRODUCTS_DIR; };
+		EE0000020000000000000006 /* SpiderWord.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = SpiderWord.app; sourceTree = BUILT_PRODUCTS_DIR; };
+		EE000002000000000000000A /* SpiderWordMac.xcconfig */ = {isa = PBXFileReference; lastKnownFileType = text.xcconfig; path = SpiderWordMac.xcconfig; sourceTree = "<group>"; };
+		EE000002000000000000000C /* MacInfo.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist.xml; path = MacInfo.plist; sourceTree = "<group>"; };
+		FF0000020000000000000001 /* WordWebMacUITests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WordWebMacUITests.swift; sourceTree = "<group>"; };
+		FF0000020000000000000002 /* WordWebMacUITests.xctest */ = {isa = PBXFileReference; explicitFileType = wrapper.cfbundle; path = WordWebMacUITests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
 /* End PBXFileReference section */
 
 /* Begin PBXFrameworksBuildPhase section */
@@ -113,6 +137,14 @@
 			files = ();
 			runOnlyForDeploymentPostprocessing = 0;
 		};
+		EE0000030000000000000002 /* Frameworks */ = {
+			isa = PBXFrameworksBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				EE0000110000000000000005 /* onnxruntimeMac in Frameworks */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
 /* End PBXFrameworksBuildPhase section */
 
 /* Begin PBXGroup section */
@@ -122,10 +154,12 @@
 				AA0000040000000000000002 /* WordWeb */,
 				DD0000040000000000000001 /* SpiderWordWatch */,
 				BB0000040000000000000001 /* WordWebUITests */,
+				FF0000040000000000000001 /* WordWebMacUITests */,
 				CC0000020000000000000004 /* KokoroResources */,
 				DD0000040000000000000002 /* WatchResources */,
 				DD000002000000000000000C /* SpiderWord.xcconfig */,
 				AA000002000000000000000A /* WordWeb.xcconfig */,
+				EE000002000000000000000A /* SpiderWordMac.xcconfig */,
 				DD000002000000000000000D /* SpiderWordWatch.xcconfig */,
 				AA0000020000000000000007 /* build-word-data.sh */,
 				AA0000020000000000000008 /* WordDataInputs.xcfilelist */,
@@ -154,6 +188,7 @@
 				CC0000020000000000000006 /* PrivacyInfo.xcprivacy */,
 				AA000002000000000000000B /* Assets.xcassets */,
 				AA000002000000000000000C /* Info.plist */,
+				EE000002000000000000000C /* MacInfo.plist */,
 				AA00000C0000000000000001 /* InfoPlist.strings */,
 			);
 			path = WordWeb;
@@ -163,8 +198,10 @@
 			isa = PBXGroup;
 			children = (
 				AA0000020000000000000006 /* WordWeb.app */,
+				EE0000020000000000000006 /* SpiderWord.app */,
 				DD000002000000000000000E /* SpiderWordWatch.app */,
 				BB0000020000000000000002 /* WordWebUITests.xctest */,
+				FF0000020000000000000002 /* WordWebMacUITests.xctest */,
 			);
 			name = Products;
 			sourceTree = "<group>";
@@ -198,6 +235,12 @@
 				DD000002000000000000000B /* NOTICE.txt */,
 			);
 			path = WatchResources;
+			sourceTree = "<group>";
+		};
+		FF0000040000000000000001 /* WordWebMacUITests */ = {
+			isa = PBXGroup;
+			children = (FF0000020000000000000001 /* WordWebMacUITests.swift */,);
+			path = WordWebMacUITests;
 			sourceTree = "<group>";
 		};
 /* End PBXGroup section */
@@ -248,6 +291,35 @@
 			productReference = DD000002000000000000000E /* SpiderWordWatch.app */;
 			productType = "com.apple.product-type.application";
 		};
+		EE0000050000000000000001 /* SpiderWordMac */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = EE0000080000000000000002 /* Build configuration list for PBXNativeTarget "SpiderWordMac" */;
+			buildPhases = (
+				EE0000030000000000000001 /* Sources */,
+				EE0000030000000000000002 /* Frameworks */,
+				EE0000030000000000000003 /* Resources */,
+				EE0000030000000000000004 /* Bundle Offline Wordnet */,
+			);
+			buildRules = (
+			);
+			dependencies = ();
+			name = SpiderWordMac;
+			packageProductDependencies = (EE00000A0000000000000001 /* onnxruntimeMac */,);
+			productName = SpiderWord;
+			productReference = EE0000020000000000000006 /* SpiderWord.app */;
+			productType = "com.apple.product-type.application";
+		};
+		FF0000050000000000000001 /* WordWebMacUITests */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = FF0000080000000000000001;
+			buildPhases = (FF0000030000000000000001 /* Sources */,);
+			buildRules = ();
+			dependencies = (FF0000090000000000000001 /* SpiderWordMac */,);
+			name = WordWebMacUITests;
+			productName = WordWebMacUITests;
+			productReference = FF0000020000000000000002;
+			productType = "com.apple.product-type.bundle.ui-testing";
+		};
 /* End PBXNativeTarget section */
 
 /* Begin PBXContainerItemProxy section */
@@ -265,6 +337,13 @@
 			remoteGlobalIDString = DD0000050000000000000001;
 			remoteInfo = SpiderWordWatch;
 		};
+		FF0000090000000000000002 = {
+			isa = PBXContainerItemProxy;
+			containerPortal = AA0000060000000000000001 /* Project object */;
+			proxyType = 1;
+			remoteGlobalIDString = EE0000050000000000000001;
+			remoteInfo = SpiderWordMac;
+		};
 /* End PBXContainerItemProxy section */
 
 /* Begin PBXTargetDependency section */
@@ -277,6 +356,11 @@
 			isa = PBXTargetDependency;
 			target = DD0000050000000000000001 /* SpiderWordWatch */;
 			targetProxy = DD0000090000000000000002;
+		};
+		FF0000090000000000000001 /* SpiderWordMac */ = {
+			isa = PBXTargetDependency;
+			target = EE0000050000000000000001 /* SpiderWordMac */;
+			targetProxy = FF0000090000000000000002;
 		};
 /* End PBXTargetDependency section */
 
@@ -304,8 +388,10 @@
 			projectRoot = "";
 			targets = (
 				AA0000050000000000000001 /* WordWeb */,
+				EE0000050000000000000001 /* SpiderWordMac */,
 				DD0000050000000000000001 /* SpiderWordWatch */,
 				BB0000050000000000000001 /* WordWebUITests */,
+				FF0000050000000000000001 /* WordWebMacUITests */,
 			);
 		};
 /* End PBXProject section */
@@ -337,6 +423,17 @@
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
+		EE0000030000000000000003 /* Resources */ = {
+			isa = PBXResourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				EE0000110000000000000004 /* KokoroResources in Resources */,
+				EE0000110000000000000006 /* PrivacyInfo.xcprivacy in Resources */,
+				EE0000010000000000000004 /* Assets.xcassets in Resources */,
+				EE0000010000000000000015 /* InfoPlist.strings in Resources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
 /* End PBXResourcesBuildPhase section */
 
 /* Begin PBXVariantGroup section */
@@ -354,6 +451,26 @@
 
 /* Begin PBXShellScriptBuildPhase section */
 		AA0000030000000000000004 /* Bundle Offline Wordnet */ = {
+			isa = PBXShellScriptBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			inputFileListPaths = (
+				"$(SRCROOT)/WordDataInputs.xcfilelist",
+			);
+			inputPaths = (
+			);
+			name = "Bundle Offline Wordnet";
+			outputFileListPaths = (
+				"$(SRCROOT)/WordDataOutputs.xcfilelist",
+			);
+			outputPaths = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+			shellPath = /bin/sh;
+			shellScript = "/bin/sh \"$SRCROOT/build-word-data.sh\"\n";
+		};
+		EE0000030000000000000004 /* Bundle Offline Wordnet */ = {
 			isa = PBXShellScriptBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
@@ -411,6 +528,32 @@
 				DD0000010000000000000003 /* WatchLibrary.swift in Sources */,
 				DD0000010000000000000004 /* WatchSpeaker.swift in Sources */,
 			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		EE0000030000000000000001 /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				EE0000010000000000000001 /* WordWebApp.swift in Sources */,
+				EE0000010000000000000002 /* StudySession.swift in Sources */,
+				EE0000110000000000000001 /* KokoroEngine.swift in Sources */,
+				EE0000110000000000000002 /* KokoroInference.mm in Sources */,
+				EE0000010000000000000003 /* OfflineSpeech.swift in Sources */,
+				EE0000010000000000000014 /* WordDetailView.swift in Sources */,
+				EE0000010000000000000013 /* WordSearchView.swift in Sources */,
+				EE0000010000000000000012 /* WordControls.swift in Sources */,
+				EE0000010000000000000011 /* GamepadInput.swift in Sources */,
+				EE0000010000000000000010 /* WordQuiz.swift in Sources */,
+				EE000001000000000000000F /* StudyViews.swift in Sources */,
+				EE000001000000000000000E /* ExplorerView.swift in Sources */,
+				EE000001000000000000000D /* WordLibrary.swift in Sources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		FF0000030000000000000001 /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (FF0000010000000000000001 /* WordWebMacUITests.swift in Sources */,);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
 /* End PBXSourcesBuildPhase section */
@@ -494,6 +637,46 @@
 			buildSettings = {};
 			name = Release;
 		};
+		EE0000070000000000000001 /* Debug */ = {
+			isa = XCBuildConfiguration;
+			baseConfigurationReference = EE000002000000000000000A /* SpiderWordMac.xcconfig */;
+			buildSettings = {};
+			name = Debug;
+		};
+		FF0000070000000000000001 /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				GENERATE_INFOPLIST_FILE = YES;
+				SDKROOT = macosx;
+				SUPPORTED_PLATFORMS = macosx;
+				MACOSX_DEPLOYMENT_TARGET = 26.0;
+				ARCHS = arm64;
+				DEVELOPMENT_TEAM = A82X46N3WS;
+				PRODUCT_BUNDLE_IDENTIFIER = com.lihao.spiderword.macuitests;
+				TEST_TARGET_NAME = SpiderWordMac;
+			};
+			name = Debug;
+		};
+		EE0000070000000000000002 /* Release */ = {
+			isa = XCBuildConfiguration;
+			baseConfigurationReference = EE000002000000000000000A /* SpiderWordMac.xcconfig */;
+			buildSettings = {};
+			name = Release;
+		};
+		FF0000070000000000000002 /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				GENERATE_INFOPLIST_FILE = YES;
+				SDKROOT = macosx;
+				SUPPORTED_PLATFORMS = macosx;
+				MACOSX_DEPLOYMENT_TARGET = 26.0;
+				ARCHS = arm64;
+				DEVELOPMENT_TEAM = A82X46N3WS;
+				PRODUCT_BUNDLE_IDENTIFIER = com.lihao.spiderword.macuitests;
+				TEST_TARGET_NAME = SpiderWordMac;
+			};
+			name = Release;
+		};
 /* End XCBuildConfiguration section */
 
 /* Begin XCLocalSwiftPackageReference section */
@@ -502,6 +685,7 @@
 
 /* Begin XCSwiftPackageProductDependency section */
 		CC00000A0000000000000001 /* onnxruntime */ = {isa = XCSwiftPackageProductDependency; productName = onnxruntime; };
+		EE00000A0000000000000001 /* onnxruntimeMac */ = {isa = XCSwiftPackageProductDependency; productName = onnxruntimeMac; };
 /* End XCSwiftPackageProductDependency section */
 
 /* Begin XCConfigurationList section */
@@ -535,6 +719,21 @@
 				DD0000070000000000000001 /* Debug */,
 				DD0000070000000000000002 /* Release */,
 			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Release;
+		};
+		EE0000080000000000000002 /* Build configuration list for PBXNativeTarget "SpiderWordMac" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				EE0000070000000000000001 /* Debug */,
+				EE0000070000000000000002 /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Release;
+		};
+		FF0000080000000000000001 /* Build configuration list for WordWebMacUITests */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (FF0000070000000000000001 /* Debug */, FF0000070000000000000002 /* Release */,);
 			defaultConfigurationIsVisible = 0;
 			defaultConfigurationName = Release;
 		};

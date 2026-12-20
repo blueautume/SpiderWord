@@ -81,11 +81,13 @@ private actor SpeechOutput {
         audio.enableRate = true
         audio.rate = Float(rate)
         audio.volume = 0.75
+        #if os(iOS)
         if owner == nil {
             let session = AVAudioSession.sharedInstance()
             try session.setCategory(.playback, mode: .spokenAudio)
             try session.setActive(true)
         }
+        #endif
         player?.stop()
         owner = request
         player = audio
@@ -108,7 +110,9 @@ private actor SpeechOutput {
         player?.stop()
         player = nil
         owner = nil
+        #if os(iOS)
         try? AVAudioSession.sharedInstance().setActive(false, options: .notifyOthersOnDeactivation)
+        #endif
     }
 }
 
@@ -127,18 +131,22 @@ final class OfflineSpeech: NSObject, AVAudioPlayerDelegate, AVSpeechSynthesizerD
 
     private lazy var systemSpeech: AVSpeechSynthesizer = {
         let speech = AVSpeechSynthesizer()
+        #if os(iOS)
         speech.usesApplicationAudioSession = false
+        #endif
         speech.delegate = self
         return speech
     }()
     private var systemUtterance: AVSpeechUtterance?
     private let spokenForms = ["dna": "D N A", "rna": "R N A", "etc": "et cetera", "pres": "president"]
 
+    #if os(iOS)
     override init() {
         super.init()
         NotificationCenter.default.addObserver(self, selector: #selector(interrupted),
                                                name: AVAudioSession.interruptionNotification, object: nil)
     }
+    #endif
 
     func play(_ text: String, rate: Double) {
         stop()
@@ -223,6 +231,7 @@ final class OfflineSpeech: NSObject, AVAudioPlayerDelegate, AVSpeechSynthesizerD
         onFinish?(success)
     }
 
+    #if os(iOS)
     @objc private nonisolated func interrupted(_ note: Notification) {
         guard let type = note.userInfo?[AVAudioSessionInterruptionTypeKey] as? UInt,
               type == AVAudioSession.InterruptionType.began.rawValue else { return }
@@ -232,6 +241,7 @@ final class OfflineSpeech: NSObject, AVAudioPlayerDelegate, AVSpeechSynthesizerD
             self.onFinish?(true)
         }
     }
+    #endif
 
     nonisolated func audioPlayerDidFinishPlaying(_ player: AVAudioPlayer, successfully flag: Bool) {
         Task { @MainActor in

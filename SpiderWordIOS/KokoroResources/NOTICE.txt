@@ -28,7 +28,7 @@ the Apache model license and the software notices for the conversion tools
 and trimming routine. The English text in speech.sqlite3 comes from the
 bundled WordData corpus. Its source credits accompany it in WordData/Credits.txt.
 
-The iOS application uses ONNX Runtime from Microsoft's official NuGet
+The iOS and macOS applications use ONNX Runtime from Microsoft's official NuGet
 package Microsoft.ML.OnnxRuntime 1.32.0, released under the MIT License.
 See LICENSE-ONNX-Runtime.txt and ONNX-Runtime-ThirdPartyNotices.txt.
 https://www.nuget.org/packages/Microsoft.ML.OnnxRuntime/1.32.0

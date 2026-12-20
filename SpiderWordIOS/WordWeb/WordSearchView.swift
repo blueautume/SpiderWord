@@ -42,7 +42,9 @@ struct WordSearchView: View {
                 case let .move(x, y): move(x: x, y: y, columns: columns)
                 case .confirm: confirm()
                 case .toggleChinese: deleteLetter()
+                #if os(iOS)
                 case .fill: toggleInputMode()
+                #endif
                 case .back: session.isSearching = false
                 default: break
                 }
@@ -51,6 +53,12 @@ struct WordSearchView: View {
         .foregroundStyle(theme.ink)
         .accessibilityAddTraits(.isModal)
         .tint(theme.jade)
+        #if os(macOS)
+        .task {
+            await Task.yield()
+            searchFocused = true
+        }
+        #else
         .onAppear {
             if session.connected { inputMode = .letters }
             else { searchFocused = true }
@@ -58,10 +66,11 @@ struct WordSearchView: View {
         .onChange(of: searchFocused) { _, focused in
             if focused { inputMode = .system }
         }
+        #endif
         .onChange(of: query) { selection = 0 }
-        .onKeyPress(.upArrow) { moveResult(-1); return .handled }
-        .onKeyPress(.downArrow) { moveResult(1); return .handled }
-        .onKeyPress(.escape) { session.isSearching = false; return .handled }
+        .onKeyPress(.upArrow) { performKeyAction { moveResult(-1) } }
+        .onKeyPress(.downArrow) { performKeyAction { moveResult(1) } }
+        .onKeyPress(.escape) { performKeyAction { session.isSearching = false } }
     }
 
     private func dialog(columns: Int) -> some View {
@@ -74,15 +83,19 @@ struct WordSearchView: View {
                             .font(WordTheme.chinese(size: 20, relativeTo: .headline))
                             .accessibilityAddTraits(.isHeader)
                         Spacer()
+                        #if os(iOS)
                         Button { toggleInputMode() } label: {
                             WordButtonLabel(inputMode == .letters ? "选结果" : "字母盘", key: "RB", theme: theme,
                                             reserving: ["选结果", "字母盘"])
                         }
                         .buttonStyle(WordActionStyle(theme: theme, active: inputMode == .letters))
                         .accessibilityIdentifier("wordnet.searchInputMode")
+                        #endif
                         Button { session.isSearching = false } label: {
                             HStack(spacing: 4) {
+                                #if os(iOS)
                                 WordKeyCap("B", theme: theme)
+                                #endif
                                 Image(systemName: "xmark")
                             }
                         }
@@ -92,6 +105,7 @@ struct WordSearchView: View {
                     }.id("header")
 
                     searchField
+                    #if os(iOS)
                     if inputMode != .system {
                         if inputMode == .letters { letterGrid(columns: columns) }
                         WordWrap(itemSpacing: 5) {
@@ -110,6 +124,7 @@ struct WordSearchView: View {
                             .accessibilityIdentifier("wordnet.searchDelete")
                         }
                     }
+                    #endif
 
                     VStack(spacing: 5) {
                         ForEach(Array(matches.enumerated()), id: \.element.id) { index, node in
@@ -145,12 +160,17 @@ struct WordSearchView: View {
         HStack {
             TextField("输入英文单词", text: $query)
                 .focused($searchFocused)
+                #if os(iOS)
                 .textInputAutocapitalization(.never)
-                .autocorrectionDisabled()
                 .keyboardType(.asciiCapable)
                 .submitLabel(.search)
+                #elseif os(macOS)
+                .textFieldStyle(.plain)
+                #endif
+                .autocorrectionDisabled()
                 .onSubmit(choose)
                 .accessibilityIdentifier("wordnet.searchField")
+            #if os(iOS)
             Button { query = "" } label: {
                 Image(systemName: "xmark.circle.fill")
                     .foregroundStyle(theme.muted)
@@ -161,6 +181,7 @@ struct WordSearchView: View {
             .opacity(query.isEmpty ? 0 : 1)
             .accessibilityLabel("清除搜索")
             .accessibilityHidden(query.isEmpty)
+            #endif
         }
         .padding(.horizontal, 10)
         .frame(minHeight: 45)

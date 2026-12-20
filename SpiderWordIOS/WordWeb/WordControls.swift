@@ -1,5 +1,4 @@
 import SwiftUI
-import UIKit
 
 struct WordTheme {
     let isDark: Bool
@@ -94,8 +93,8 @@ private struct PaperTexture: View, Equatable {
     var body: some View {
         let flecks = isDark ? PaperFleckTiles.dark : PaperFleckTiles.light
         ZStack {
-            Rectangle().fill(ImagePaint(image: Image(uiImage: flecks.second)))
-            Rectangle().fill(ImagePaint(image: Image(uiImage: flecks.first)))
+            Rectangle().fill(ImagePaint(image: flecks.second))
+            Rectangle().fill(ImagePaint(image: flecks.first))
             Canvas { context, size in
                 strokeFibers(in: context, size: size, angle: 7, pitch: 16, lightPhase: 6.5,
                              fiber: isDark ? 0x0c1a111f : 0xb1a07b14, highlight: isDark ? 0xbdb89513 : 0xfffff045)
@@ -111,8 +110,8 @@ private struct PaperTexture: View, Equatable {
                               lightPhase: CGFloat, fiber: UInt32, highlight: UInt32) {
         let darkPath = fiberPath(size: size, angle: angle, pitch: pitch, phase: 0.5)
         let lightPath = fiberPath(size: size, angle: angle, pitch: pitch, phase: lightPhase)
-        let darkColor = Color(uiColor: paperRGBA(fiber))
-        let lightColor = Color(uiColor: paperRGBA(highlight))
+        let darkColor = paperRGBA(fiber)
+        let lightColor = paperRGBA(highlight)
         context.stroke(darkPath, with: .color(darkColor.opacity(0.4)), lineWidth: 2)
         context.stroke(darkPath, with: .color(darkColor), lineWidth: 1)
         context.stroke(lightPath, with: .color(lightColor.opacity(0.4)), lineWidth: 2.5)
@@ -140,44 +139,39 @@ private struct PaperTexture: View, Equatable {
 }
 
 private struct PaperFleckTiles {
-    let first: UIImage
-    let second: UIImage
+    let first: Image
+    let second: Image
 
     static let light = PaperFleckTiles(first: firstTile(0x6c694718), second: secondTile(0xae8f4b1c))
     static let dark = PaperFleckTiles(first: firstTile(0x10160f32), second: secondTile(0xad9b651b))
 
-    private static func firstTile(_ rgba: UInt32) -> UIImage {
+    private static func firstTile(_ rgba: UInt32) -> Image {
         tile(size: CGSize(width: 19, height: 17), center: UnitPoint(x: 0.36, y: 0.61), inner: 0.6, outer: 1.4, rgba: rgba)
     }
 
-    private static func secondTile(_ rgba: UInt32) -> UIImage {
+    private static func secondTile(_ rgba: UInt32) -> Image {
         tile(size: CGSize(width: 23, height: 19), center: UnitPoint(x: 0.64, y: 0.34), inner: 0.7, outer: 1.7, rgba: rgba)
     }
 
-    private static func tile(size: CGSize, center: UnitPoint, inner: CGFloat, outer: CGFloat, rgba: UInt32) -> UIImage {
-        let format = UIGraphicsImageRendererFormat()
-        format.opaque = false
-        format.scale = 3
-        return UIGraphicsImageRenderer(size: size, format: format).image { image in
+    private static func tile(size: CGSize, center: UnitPoint, inner: CGFloat, outer: CGFloat, rgba: UInt32) -> Image {
+        Image(size: size) { context in
             let color = paperRGBA(rgba)
-            let colors = [color.cgColor, color.withAlphaComponent(0).cgColor]
-            guard let gradient = CGGradient(colorsSpace: CGColorSpaceCreateDeviceRGB(), colors: colors as CFArray,
-                                            locations: [0, 1]) else { return }
             let x = center.x * size.width
             let y = center.y * size.height
             let radiusRatio = max(y, size.height - y) / max(x, size.width - x)
-            let context = image.cgContext
             context.translateBy(x: x, y: y)
             context.scaleBy(x: 1, y: radiusRatio)
-            context.drawRadialGradient(gradient, startCenter: .zero, startRadius: inner, endCenter: .zero,
-                                       endRadius: outer, options: .drawsBeforeStartLocation)
+            let bounds = CGRect(x: -outer, y: -outer, width: outer * 2, height: outer * 2)
+            context.fill(Path(ellipseIn: bounds),
+                         with: .radialGradient(Gradient(colors: [color, color.opacity(0)]),
+                                               center: .zero, startRadius: inner, endRadius: outer))
         }
     }
 }
 
-private func paperRGBA(_ rgba: UInt32) -> UIColor {
-    UIColor(red: CGFloat((rgba >> 24) & 0xff) / 255, green: CGFloat((rgba >> 16) & 0xff) / 255,
-            blue: CGFloat((rgba >> 8) & 0xff) / 255, alpha: CGFloat(rgba & 0xff) / 255)
+private func paperRGBA(_ rgba: UInt32) -> Color {
+    Color(red: Double((rgba >> 24) & 0xff) / 255, green: Double((rgba >> 16) & 0xff) / 255,
+          blue: Double((rgba >> 8) & 0xff) / 255, opacity: Double(rgba & 0xff) / 255)
 }
 
 struct WordKeyCap: View {

@@ -1,7 +1,9 @@
 #import "KokoroInference.h"
 
 #define ORT_API_MANUAL_INIT
-#if __has_include(<onnxruntime/onnxruntime_cxx_api.h>)
+#if TARGET_OS_OSX
+#include <onnxruntimeMac/onnxruntime_cxx_api.h>
+#elif __has_include(<onnxruntime/onnxruntime_cxx_api.h>)
 #include <onnxruntime/onnxruntime_cxx_api.h>
 #else
 #include <onnxruntime_cxx_api.h>

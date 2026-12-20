@@ -304,7 +304,9 @@ struct ExplorerView: View {
                 wordCard(session.current, center: true, viewport: viewport)
             }
             .buttonStyle(GraphBranchStyle(theme: theme, selected: false, center: true, marked: session.isMarked(session.current.word)))
+            #if os(iOS)
             .accessibilityElement(children: .ignore)
+            #endif
             .accessibilityLabel(cardLabel(session.current))
             .accessibilityValue(session.isMarked(session.current.word) ? "已标记" : "")
             .accessibilityHint("打开单词详情")

@@ -28,7 +28,6 @@ struct TrailStep: Codable, Hashable {
 private struct PreviousWord: Codable {
     let id: Int
     let incoming: Bool
-    let linked: Bool
 }
 
 // Keep the keys and node IDs written by the first iOS build.
@@ -119,7 +118,7 @@ final class StudySession: ObservableObject {
         }.suffix(Self.batch))
         self.visited = restoredWords
         let recorded = saved?.trail?.filter { library.node($0.id) != nil } ?? []
-        if recorded.last?.id == node.id {
+        if !recorded.isEmpty {
             self.trail = recorded
         } else if !restoredWords.isEmpty, let saved {
             var recovered = [saved.start] + restoredWords.compactMap { library.firstNode(forBaseID: $0)?.id }
@@ -233,7 +232,7 @@ final class StudySession: ObservableObject {
 
     private func move(to id: Int, linked: Bool) {
         guard screen == .graph, !ready, let next = library.node(id), id != current.id else { return }
-        history.append(PreviousWord(id: current.id, incoming: direction == .incoming, linked: linked))
+        history.append(PreviousWord(id: current.id, incoming: direction == .incoming))
         if linked && !visited.contains(next.baseID) {
             if visited.count == Self.batch { visited.removeFirst() }
             visited.append(next.baseID)
@@ -241,19 +240,19 @@ final class StudySession: ObservableObject {
             ready = visited.count == Self.batch
             if ready { cancelAdvanceHold() }
         }
-        arrive(at: next, linked: linked)
+        trail.append(TrailStep(id: next.id, breakBefore: !linked || trail.last?.id != current.id))
+        arrive(at: next)
     }
 
     func back() {
         guard !ready, let previous = history.popLast(), let node = library.node(previous.id) else { return }
         direction = previous.incoming ? .incoming : .outgoing
-        arrive(at: node, linked: previous.linked)
+        arrive(at: node)
     }
 
-    private func arrive(at node: WordNode, linked: Bool) {
+    private func arrive(at node: WordNode) {
         current = node
         selection = nil
-        trail.append(TrailStep(id: node.id, breakBefore: !linked))
         save()
         speak(node.word)
     }
