@@ -159,7 +159,7 @@ struct WordLibrary: Sendable {
     let nodes: [WordNode]
     let credits: String
 
-    private let headwords: [WordHeadword]
+    let headwords: [WordHeadword]
     private let headwordIDsBySpelling: [String: Int]
     private let nodeIDsByHeadword: [[Int]]
     private let searchableHeadwordIDs: [Int]

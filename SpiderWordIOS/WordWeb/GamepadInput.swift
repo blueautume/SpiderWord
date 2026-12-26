@@ -58,14 +58,16 @@ final class GamepadInput {
         }.switchToLatest().eraseToAnyPublisher()
         contextObserver = Publishers.MergeMany([
             changes(session.$screen), changes(session.$current), changes(session.$direction), changes(session.$ready),
-            changes(session.$detailID), changes(session.$isSearching), changes(session.$isShowingTools),
-            changes(session.$isShowingCredits), changes(session.$quiz), quizPhaseChanges
+            changes(session.$detail), changes(session.$isSearching), changes(session.$isShowingTools),
+            changes(session.$isShowingCredits), changes(session.$quiz), quizPhaseChanges,
+            session.$vocabulary.map { $0?.phase }.removeDuplicates().dropFirst().map { _ in () }.eraseToAnyPublisher()
         ]).sink { [weak self] in self?.invalidateContext() }
     }
 
     private func invalidateContext() {
         context = nil
         session?.cancelAdvanceHold(from: .gamepad)
+        session?.cancelAdvanceHold(from: .menu)
         session?.cancelAdvanceHold(from: .leftTrigger)
         stopRepeat()
         if hover != .neutral { session?.selection = nil }
@@ -128,12 +130,21 @@ final class GamepadInput {
         if !input.y { session.cancelAdvanceHold(from: .gamepad) }
         if !input.lt { session.cancelAdvanceHold(from: .leftTrigger) }
 
+        if last.menu && !input.menu {
+            session.releaseMenu()
+            return
+        }
         if input.menu && !last.menu {
+            stopRepeat()
             if session.isShowingCredits { session.isShowingCredits = false }
             else if session.isSearching { session.isSearching = false }
+            else if !session.isShowingTools && (session.isExploring || session.vocabulary != nil) {
+                session.beginAdvanceHold(from: .menu)
+            }
             else { session.isShowingTools.toggle() }
             return
         }
+        if input.menu { return }
         if input.options && !last.options && session.isExploring && !session.ready {
             session.isSearching = true
             return
@@ -154,13 +165,13 @@ final class GamepadInput {
         let verticalStep = (down ? 1 : 0) - (up ? 1 : 0)
         if verticalStep != 0 {
             switch context {
-            case .search, .tools, .credits: session.handle(.move(0, verticalStep))
+            case .search, .tools, .credits, .vocabulary, .history: session.handle(.move(0, verticalStep))
             case .inactive: break
             default: session.changeRate(-verticalStep)
             }
         }
 
-        if context == .search && input.horizontalDPad != 0 && input.horizontalDPad != last.horizontalDPad {
+        if (context == .search || context.isVocabulary) && input.horizontalDPad != 0 && input.horizontalDPad != last.horizontalDPad {
             session.handle(.move(input.horizontalDPad, 0))
         }
 
@@ -253,9 +264,9 @@ final class GamepadInput {
         repeating = direction
         repeatTask = Task { [weak self] in
             do {
-                try await Task.sleep(for: .milliseconds(340))
+                try await Task.sleep(for: .milliseconds(context.isVocabulary ? 240 : 340))
                 while self?.repeatIfCurrent(direction, in: context) == true {
-                    try await Task.sleep(for: .milliseconds(260))
+                    try await Task.sleep(for: .milliseconds(context.isVocabulary ? 110 : 260))
                 }
             } catch {}
         }
@@ -283,18 +294,21 @@ private extension GamepadInput {
         case search, trail, tools, credits, inactive
         case details(Int, canReview: Bool)
         case quiz(ObjectIdentifier, submitted: Bool)
+        case vocabulary(VocabularyTest.Phase), history
 
         @MainActor
         init(_ session: StudySession) {
             if session.isShowingCredits { self = .credits }
             else if session.isShowingTools { self = .tools }
             else if session.isSearching { self = .search }
-            else if let id = session.detailID {
-                self = .details(id, canReview: session.screen == .graph && session.ready)
+            else if let detail = session.detail {
+                self = .details(detail.baseID, canReview: session.screen == .graph && session.ready)
             } else {
                 switch session.screen {
                 case .graph: self = .graph(session.current.id, session.direction, ready: session.ready)
                 case .trail: self = .trail
+                case .vocabulary: self = session.vocabulary.map { .vocabulary($0.phase) } ?? .inactive
+                case .vocabularyHistory: self = .history
                 case .quiz:
                     if let quiz = session.quiz { self = .quiz(ObjectIdentifier(quiz), submitted: quiz.isSubmitted) }
                     else { self = .inactive }
@@ -312,30 +326,35 @@ private extension GamepadInput {
             return false
         }
 
+        var isVocabulary: Bool {
+            if case .vocabulary = self { return true }
+            return false
+        }
+
         var canAdvance: Bool {
             switch self {
-            case .graph, .details(_, true), .trail, .quiz: true
+            case .graph, .details(_, true), .trail, .quiz, .vocabulary(.first), .vocabulary(.second): true
             default: false
             }
         }
 
         var acceptsLeftMovement: Bool {
             switch self {
-            case .details, .trail, .quiz, .search, .tools, .credits: true
+            case .details, .trail, .quiz, .search, .tools, .credits, .vocabulary, .history: true
             default: false
             }
         }
 
         var repeatsHorizontal: Bool {
             switch self {
-            case .trail, .search, .quiz(_, true): true
+            case .trail, .search, .quiz(_, true), .vocabulary: true
             default: false
             }
         }
 
         var isVerticalOnly: Bool {
             switch self {
-            case .tools, .credits, .quiz(_, false): true
+            case .tools, .credits, .quiz(_, false), .history: true
             default: false
             }
         }

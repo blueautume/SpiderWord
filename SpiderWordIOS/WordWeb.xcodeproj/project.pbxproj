@@ -14,12 +14,16 @@
 		AA000001000000000000000D /* WordLibrary.swift in Sources */ = {isa = PBXBuildFile; fileRef = AA000002000000000000000D /* WordLibrary.swift */; };
 		AA000001000000000000000E /* ExplorerView.swift in Sources */ = {isa = PBXBuildFile; fileRef = AA000002000000000000000E /* ExplorerView.swift */; };
 		AA000001000000000000000F /* StudyViews.swift in Sources */ = {isa = PBXBuildFile; fileRef = AA000002000000000000000F /* StudyViews.swift */; };
+		AA00000100000000000000A6 /* VocabularyTest.swift in Sources */ = {isa = PBXBuildFile; fileRef = AA00000200000000000000A6 /* VocabularyTest.swift */; };
+		AA00000100000000000000A7 /* VocabularyViews.swift in Sources */ = {isa = PBXBuildFile; fileRef = AA00000200000000000000A7 /* VocabularyViews.swift */; };
+		AA00000100000000000000A8 /* VocabularySummary.swift in Sources */ = {isa = PBXBuildFile; fileRef = AA00000200000000000000A8 /* VocabularySummary.swift */; };
 		AA0000010000000000000010 /* WordQuiz.swift in Sources */ = {isa = PBXBuildFile; fileRef = AA0000020000000000000010 /* WordQuiz.swift */; };
 		AA0000010000000000000011 /* GamepadInput.swift in Sources */ = {isa = PBXBuildFile; fileRef = AA0000020000000000000011 /* GamepadInput.swift */; };
 		AA0000010000000000000012 /* WordControls.swift in Sources */ = {isa = PBXBuildFile; fileRef = AA0000020000000000000012 /* WordControls.swift */; };
 		AA0000010000000000000013 /* WordSearchView.swift in Sources */ = {isa = PBXBuildFile; fileRef = AA0000020000000000000013 /* WordSearchView.swift */; };
 		AA0000010000000000000014 /* WordDetailView.swift in Sources */ = {isa = PBXBuildFile; fileRef = AA0000020000000000000014 /* WordDetailView.swift */; };
 		AA0000010000000000000015 /* InfoPlist.strings in Resources */ = {isa = PBXBuildFile; fileRef = AA00000C0000000000000001 /* InfoPlist.strings */; };
+		BB0000010000000000000003 /* VocabularyUITests.swift in Sources */ = {isa = PBXBuildFile; fileRef = BB0000020000000000000003 /* VocabularyUITests.swift */; };
 		BB0000010000000000000001 /* WordWebUITests.swift in Sources */ = {isa = PBXBuildFile; fileRef = BB0000020000000000000001 /* WordWebUITests.swift */; };
 		CC0000010000000000000001 /* KokoroEngine.swift in Sources */ = {isa = PBXBuildFile; fileRef = CC0000020000000000000001 /* KokoroEngine.swift */; };
 		CC0000010000000000000002 /* KokoroInference.mm in Sources */ = {isa = PBXBuildFile; fileRef = CC0000020000000000000002 /* KokoroInference.mm */; };
@@ -46,6 +50,9 @@
 		EE000001000000000000000D /* WordLibrary.swift in Sources */ = {isa = PBXBuildFile; fileRef = AA000002000000000000000D /* WordLibrary.swift */; };
 		EE000001000000000000000E /* ExplorerView.swift in Sources */ = {isa = PBXBuildFile; fileRef = AA000002000000000000000E /* ExplorerView.swift */; };
 		EE000001000000000000000F /* StudyViews.swift in Sources */ = {isa = PBXBuildFile; fileRef = AA000002000000000000000F /* StudyViews.swift */; };
+		EE00000100000000000000A6 /* VocabularyTest.swift in Sources */ = {isa = PBXBuildFile; fileRef = AA00000200000000000000A6 /* VocabularyTest.swift */; };
+		EE00000100000000000000A7 /* VocabularyViews.swift in Sources */ = {isa = PBXBuildFile; fileRef = AA00000200000000000000A7 /* VocabularyViews.swift */; };
+		EE00000100000000000000A8 /* VocabularySummary.swift in Sources */ = {isa = PBXBuildFile; fileRef = AA00000200000000000000A8 /* VocabularySummary.swift */; };
 		EE0000010000000000000010 /* WordQuiz.swift in Sources */ = {isa = PBXBuildFile; fileRef = AA0000020000000000000010 /* WordQuiz.swift */; };
 		EE0000010000000000000011 /* GamepadInput.swift in Sources */ = {isa = PBXBuildFile; fileRef = AA0000020000000000000011 /* GamepadInput.swift */; };
 		EE0000010000000000000012 /* WordControls.swift in Sources */ = {isa = PBXBuildFile; fileRef = AA0000020000000000000012 /* WordControls.swift */; };
@@ -57,6 +64,7 @@
 		EE0000110000000000000004 /* KokoroResources in Resources */ = {isa = PBXBuildFile; fileRef = CC0000020000000000000004 /* KokoroResources */; };
 		EE0000110000000000000005 /* onnxruntimeMac in Frameworks */ = {isa = PBXBuildFile; productRef = EE00000A0000000000000001 /* onnxruntimeMac */; };
 		EE0000110000000000000006 /* PrivacyInfo.xcprivacy in Resources */ = {isa = PBXBuildFile; fileRef = CC0000020000000000000006 /* PrivacyInfo.xcprivacy */; };
+		FF0000010000000000000003 /* VocabularyUITests.swift in Sources */ = {isa = PBXBuildFile; fileRef = BB0000020000000000000003 /* VocabularyUITests.swift */; };
 		FF0000010000000000000001 /* WordWebMacUITests.swift in Sources */ = {isa = PBXBuildFile; fileRef = FF0000020000000000000001 /* WordWebMacUITests.swift */; };
 /* End PBXBuildFile section */
 
@@ -86,6 +94,9 @@
 		AA000002000000000000000D /* WordLibrary.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WordLibrary.swift; sourceTree = "<group>"; };
 		AA000002000000000000000E /* ExplorerView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ExplorerView.swift; sourceTree = "<group>"; };
 		AA000002000000000000000F /* StudyViews.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = StudyViews.swift; sourceTree = "<group>"; };
+		AA00000200000000000000A6 /* VocabularyTest.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = VocabularyTest.swift; sourceTree = "<group>"; };
+		AA00000200000000000000A7 /* VocabularyViews.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = VocabularyViews.swift; sourceTree = "<group>"; };
+		AA00000200000000000000A8 /* VocabularySummary.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = VocabularySummary.swift; sourceTree = "<group>"; };
 		AA0000020000000000000010 /* WordQuiz.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WordQuiz.swift; sourceTree = "<group>"; };
 		AA0000020000000000000011 /* GamepadInput.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = GamepadInput.swift; sourceTree = "<group>"; };
 		AA0000020000000000000012 /* WordControls.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WordControls.swift; sourceTree = "<group>"; };
@@ -94,6 +105,7 @@
 		AA0000020000000000000015 /* en */ = {isa = PBXFileReference; lastKnownFileType = text.plist.strings; name = en; path = en.lproj/InfoPlist.strings; sourceTree = "<group>"; };
 		AA0000020000000000000016 /* zh-Hans */ = {isa = PBXFileReference; lastKnownFileType = text.plist.strings; name = "zh-Hans"; path = "zh-Hans.lproj/InfoPlist.strings"; sourceTree = "<group>"; };
 		AA0000020000000000000017 /* zh-Hant */ = {isa = PBXFileReference; lastKnownFileType = text.plist.strings; name = "zh-Hant"; path = "zh-Hant.lproj/InfoPlist.strings"; sourceTree = "<group>"; };
+		BB0000020000000000000003 /* VocabularyUITests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = VocabularyUITests.swift; sourceTree = "<group>"; };
 		BB0000020000000000000001 /* WordWebUITests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WordWebUITests.swift; sourceTree = "<group>"; };
 		BB0000020000000000000002 /* WordWebUITests.xctest */ = {isa = PBXFileReference; explicitFileType = wrapper.cfbundle; path = WordWebUITests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
 		CC0000020000000000000001 /* KokoroEngine.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = KokoroEngine.swift; sourceTree = "<group>"; };
@@ -180,6 +192,9 @@
 				AA000002000000000000000D /* WordLibrary.swift */,
 				AA000002000000000000000E /* ExplorerView.swift */,
 				AA000002000000000000000F /* StudyViews.swift */,
+				AA00000200000000000000A6 /* VocabularyTest.swift */,
+				AA00000200000000000000A7 /* VocabularyViews.swift */,
+				AA00000200000000000000A8 /* VocabularySummary.swift */,
 				AA0000020000000000000010 /* WordQuiz.swift */,
 				AA0000020000000000000011 /* GamepadInput.swift */,
 				AA0000020000000000000012 /* WordControls.swift */,
@@ -208,7 +223,7 @@
 		};
 		BB0000040000000000000001 /* WordWebUITests */ = {
 			isa = PBXGroup;
-			children = (BB0000020000000000000001 /* WordWebUITests.swift */,);
+			children = (BB0000020000000000000001 /* WordWebUITests.swift */, BB0000020000000000000003 /* VocabularyUITests.swift */,);
 			path = WordWebUITests;
 			sourceTree = "<group>";
 		};
@@ -506,6 +521,9 @@
 				AA0000010000000000000013 /* WordSearchView.swift in Sources */,
 				AA0000010000000000000012 /* WordControls.swift in Sources */,
 				AA0000010000000000000011 /* GamepadInput.swift in Sources */,
+				AA00000100000000000000A6 /* VocabularyTest.swift in Sources */,
+				AA00000100000000000000A7 /* VocabularyViews.swift in Sources */,
+				AA00000100000000000000A8 /* VocabularySummary.swift in Sources */,
 				AA0000010000000000000010 /* WordQuiz.swift in Sources */,
 				AA000001000000000000000F /* StudyViews.swift in Sources */,
 				AA000001000000000000000E /* ExplorerView.swift in Sources */,
@@ -516,7 +534,7 @@
 		BB0000030000000000000001 /* Sources */ = {
 			isa = PBXSourcesBuildPhase;
 			buildActionMask = 2147483647;
-			files = (BB0000010000000000000001 /* WordWebUITests.swift in Sources */,);
+			files = (BB0000010000000000000001 /* WordWebUITests.swift in Sources */, BB0000010000000000000003 /* VocabularyUITests.swift in Sources */,);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
 		DD0000030000000000000001 /* Sources */ = {
@@ -543,6 +561,9 @@
 				EE0000010000000000000013 /* WordSearchView.swift in Sources */,
 				EE0000010000000000000012 /* WordControls.swift in Sources */,
 				EE0000010000000000000011 /* GamepadInput.swift in Sources */,
+				EE00000100000000000000A6 /* VocabularyTest.swift in Sources */,
+				EE00000100000000000000A7 /* VocabularyViews.swift in Sources */,
+				EE00000100000000000000A8 /* VocabularySummary.swift in Sources */,
 				EE0000010000000000000010 /* WordQuiz.swift in Sources */,
 				EE000001000000000000000F /* StudyViews.swift in Sources */,
 				EE000001000000000000000E /* ExplorerView.swift in Sources */,
@@ -553,7 +574,7 @@
 		FF0000030000000000000001 /* Sources */ = {
 			isa = PBXSourcesBuildPhase;
 			buildActionMask = 2147483647;
-			files = (FF0000010000000000000001 /* WordWebMacUITests.swift in Sources */,);
+			files = (FF0000010000000000000001 /* WordWebMacUITests.swift in Sources */, FF0000010000000000000003 /* VocabularyUITests.swift in Sources */,);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
 /* End PBXSourcesBuildPhase section */

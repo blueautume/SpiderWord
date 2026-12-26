@@ -324,10 +324,10 @@ struct WordSpeechControls: View {
 
     private var theme: WordTheme { WordTheme(isDark: session.isDark) }
     private var isPlaying: Bool {
-        session.screen == .quiz && session.detailID == nil ? session.isSpeaking(on: .quiz) : session.isSpeaking(on: .word)
+        session.screen == .quiz && session.detail == nil ? session.isSpeaking(on: .quiz) : session.isSpeaking(on: .word)
     }
     private var isUnavailable: Bool {
-        session.screen == .quiz && session.detailID == nil ? session.speechUnavailable(on: .quiz) : session.speechUnavailable(on: .word)
+        session.screen == .quiz && session.detail == nil ? session.speechUnavailable(on: .quiz) : session.speechUnavailable(on: .word)
     }
 
     var body: some View {

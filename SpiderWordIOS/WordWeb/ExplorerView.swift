@@ -5,7 +5,7 @@ struct WordHeader: View {
 
     private var theme: WordTheme { WordTheme(isDark: session.isDark) }
     private var showsGraphActions: Bool {
-        session.screen == .graph && session.detailID == nil && !session.ready
+        session.screen == .graph && session.detail == nil && !session.ready
     }
 
     var body: some View {
@@ -13,7 +13,7 @@ struct WordHeader: View {
             headerRow(compact: false)
             headerRow(compact: true)
             VStack(alignment: .leading, spacing: 4) {
-                identity
+                identity(compact: false)
                 headerActions(compact: true)
             }
         }
@@ -21,14 +21,14 @@ struct WordHeader: View {
 
     private func headerRow(compact: Bool) -> some View {
         HStack(spacing: 10) {
-            identity
+            identity(compact: compact)
             Spacer(minLength: 0)
             headerActions(compact: compact)
                 .fixedSize(horizontal: true, vertical: false)
         }
     }
 
-    private var identity: some View {
+    private func identity(compact: Bool) -> some View {
         Button(action: session.goHome) {
             HStack(spacing: 9.6) {
                 Image(.brandMark)
@@ -43,8 +43,8 @@ struct WordHeader: View {
                     .accessibilityHidden(true)
 
                 Text(verbatim: AppBrand.displayName)
-                    .font(WordTheme.chinese(size: 24.8, relativeTo: .title2))
-                    .tracking(1.8)
+                    .font(WordTheme.chinese(size: compact ? 20 : 24.8, relativeTo: .title2))
+                    .tracking(compact ? 0 : 1.8)
                     .foregroundStyle(theme.ink)
                     .fixedSize()
             }
@@ -83,8 +83,29 @@ struct WordHeader: View {
                 .accessibilityIdentifier("wordnet.random")
             }
 
-            Button("深色") { session.isDark.toggle() }
-                .buttonStyle(WordActionStyle(theme: theme, active: session.isDark))
+            if (session.screen == .graph && session.detail == nil) || session.vocabulary != nil {
+                let testing = session.vocabulary != nil
+                let label = testing ? "退出测试" : "词汇量测试"
+                Button {
+                    if testing { session.exitVocabulary() } else { session.openVocabulary() }
+                } label: {
+                    HStack(spacing: 6) {
+                        Image(systemName: testing ? "xmark" : "chart.bar.xaxis")
+                        if !compact { Text(label) }
+                    }
+                }
+                .buttonStyle(WordActionStyle(theme: theme, holdProgress: session.menuHoldProgress,
+                                             kind: compact ? .icon : .regular))
+                .accessibilityLabel(label)
+                .accessibilityIdentifier(testing ? "wordnet.vocabulary.exit" : "wordnet.vocabulary.open")
+                .help(testing ? "退出词汇量测试 (Esc)" : "词汇量测试 (V)")
+            }
+
+            Button { session.isDark.toggle() } label: {
+                if compact { Image(systemName: session.isDark ? "sun.max" : "moon") }
+                else { Text("深色") }
+            }
+                .buttonStyle(WordActionStyle(theme: theme, active: session.isDark, kind: compact ? .icon : .regular))
                 .accessibilityLabel("深色主题")
                 .accessibilityAddTraits(session.isDark ? .isSelected : [])
                 .accessibilityIdentifier("wordnet.theme")
@@ -103,13 +124,13 @@ struct WordToolbar: View {
         switch session.screen {
         case .graph: return "返回词网"
         case .trail: return "返回词链"
-        case .quiz: return "返回结果"
+        case .quiz, .vocabulary, .vocabularyHistory: return "返回结果"
         }
     }
     private var speechLabel: String {
         guard isDetail else { return "朗读 \(session.graphTarget.word)" }
         if session.detailSelection.category == .pronunciation,
-           let node = session.detailID.flatMap(session.library.node) { return "朗读 \(node.word)" }
+           let node = session.detail { return "朗读 \(node.word)" }
         return "朗读所选条目"
     }
     private var speech: WordSpeechControls {
@@ -173,8 +194,8 @@ struct WordToolbar: View {
             .accessibilityValue(session.showChinese ? "显示" : "隐藏")
             .accessibilityIdentifier("wordnet.chinese")
 
-            let markTarget = session.detailID.flatMap(session.library.node) ?? session.graphTarget
-            WordMarkButton(session: session, marked: session.isMarked(markTarget.word))
+            let markTarget = session.detail?.word ?? session.graphTarget.word
+            WordMarkButton(session: session, marked: session.isMarked(markTarget))
             speech.speechButton
             speech.rateControls
         }
@@ -228,10 +249,12 @@ struct WordToolbar: View {
     }
 
     private var progress: some View {
-        ReservedWidthText(title: session.studyStatus ?? "本段 \(session.visited.count) / \(StudySession.batch) 词",
-                          alternatives: ["本段 \(StudySession.batch) / \(StudySession.batch) 词"])
+        let label = session.studyStatus ?? "本段 \(session.visited.count) / \(StudySession.batch) 词"
+        return ReservedWidthText(title: label, alternatives: ["本段 \(StudySession.batch) / \(StudySession.batch) 词"])
             .font(.system(size: 12.2).monospacedDigit())
             .foregroundStyle(theme.muted)
+            .accessibilityElement(children: .ignore)
+            .accessibilityLabel(label)
             .accessibilityIdentifier("wordnet.progress")
     }
 
@@ -300,7 +323,7 @@ struct ExplorerView: View {
 
     @ViewBuilder private func graphCell(_ slot: Int, viewport: CGSize) -> some View {
         if slot == 8 {
-            Button { session.detailID = session.current.id } label: {
+            Button { session.detail = DetailWord(session.current) } label: {
                 wordCard(session.current, center: true, viewport: viewport)
             }
             .buttonStyle(GraphBranchStyle(theme: theme, selected: false, center: true, marked: session.isMarked(session.current.word)))

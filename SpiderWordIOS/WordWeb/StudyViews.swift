@@ -20,7 +20,7 @@ struct StudyTrailView: View {
     private var showChinese: Bool { session.trailShowsChinese }
     private var scrollPosition: Binding<Int?> {
         Binding(get: { session.trailScrollRow }, set: { row in
-            if session.detailID == nil { session.trailScrollRow = row }
+            if session.detail == nil { session.trailScrollRow = row }
         })
     }
 
@@ -87,7 +87,7 @@ struct StudyTrailView: View {
             .foregroundStyle(theme.ink)
             .modifier(StudyPanel(theme: theme))
             .onReceive(session.controls) { control in
-                guard session.screen == .trail, session.detailID == nil else { return }
+                guard session.screen == .trail, session.detail == nil else { return }
                 handle(control, columns: columns)
             }
         }
@@ -256,7 +256,7 @@ struct StudyTrailView: View {
     private func openDetails() {
         guard let selectedStep else { return }
         if session.trailScrollRow == nil { session.trailScrollRow = 0 }
-        session.detailID = selectedStep.id
+        session.detail = session.library.node(selectedStep.id).map(DetailWord.init)
     }
 
     private func speakSelection() {
@@ -371,7 +371,7 @@ private struct QuizAttemptView: View {
             .foregroundStyle(theme.ink)
             .modifier(StudyPanel(theme: theme))
             .onReceive(session.controls) { control in
-                guard session.screen == .quiz, session.detailID == nil else { return }
+                guard session.screen == .quiz, session.detail == nil else { return }
                 handle(control, columns: columns)
             }
         }
@@ -774,7 +774,7 @@ private struct QuizAttemptView: View {
     }
 }
 
-private struct StudyPanel: ViewModifier {
+struct StudyPanel: ViewModifier {
     let theme: WordTheme
 
     func body(content: Content) -> some View {

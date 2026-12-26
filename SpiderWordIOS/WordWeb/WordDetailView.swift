@@ -33,6 +33,28 @@ enum WordDetailCategory: String, CaseIterable, Identifiable {
     }
 }
 
+// A vocabulary test samples all headwords, including those without a graph node.
+struct DetailWord: Equatable {
+    let baseID: Int
+    let word: String
+    let gloss: String
+    let partOfSpeech: WordPartOfSpeech?
+
+    init(_ node: WordNode) {
+        baseID = node.baseID
+        word = node.word
+        gloss = node.gloss
+        partOfSpeech = node.partOfSpeech
+    }
+
+    init(_ headword: WordHeadword) {
+        baseID = headword.id
+        word = headword.word
+        gloss = headword.gloss
+        partOfSpeech = nil
+    }
+}
+
 struct WordDetailSelection: Equatable {
     private(set) var category: WordDetailCategory = .examples
     private(set) var entry = 0
@@ -54,18 +76,18 @@ struct WordDetailSelection: Equatable {
         selectCategory(categories[next])
     }
 
-    mutating func selectEntry(_ index: Int, for node: WordNode, in library: WordLibrary) {
-        let count = category.entryCount(in: library.details(for: node.id))
+    mutating func selectEntry(_ index: Int, for node: DetailWord, in library: WordLibrary) {
+        let count = category.entryCount(in: library.details(forBaseID: node.baseID))
         guard (0..<count).contains(index) else { return }
         entry = index
     }
 
-    mutating func moveEntry(_ offset: Int, for node: WordNode, in library: WordLibrary) {
+    mutating func moveEntry(_ offset: Int, for node: DetailWord, in library: WordLibrary) {
         selectEntry(entry + offset, for: node, in: library)
     }
 
-    func speechText(for node: WordNode, in library: WordLibrary) -> String {
-        let details = library.details(for: node.id)
+    func speechText(for node: DetailWord, in library: WordLibrary) -> String {
+        let details = library.details(forBaseID: node.baseID)
         guard (0..<category.entryCount(in: details)).contains(entry) else { return "" }
         switch category {
         case .examples: return details.examples[entry].text
@@ -78,7 +100,7 @@ struct WordDetailSelection: Equatable {
 
 struct WordDetailView: View {
     @ObservedObject var session: StudySession
-    let node: WordNode
+    let node: DetailWord
     @Binding var selection: WordDetailSelection
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
@@ -89,7 +111,7 @@ struct WordDetailView: View {
         GeometryReader { geometry in
             let metrics = DetailMetrics(size: geometry.size)
             let sheet = RoundedRectangle(cornerRadius: 10)
-            let details = session.library.details(for: node.id)
+            let details = session.library.details(forBaseID: node.baseID)
 
             VStack(spacing: 0) {
                 header(metrics)
@@ -103,7 +125,7 @@ struct WordDetailView: View {
                     .accessibilityHidden(true)
                 detailList(details, metrics: metrics)
                     .id(selection.category)
-                    .id(node.id)
+                    .id(node.baseID)
             }
             .frame(maxWidth: .infinity, alignment: .topLeading)
             .background {
@@ -168,7 +190,7 @@ struct WordDetailView: View {
                 .minimumScaleFactor(0.55)
                 .accessibilityAddTraits(.isHeader)
                 .accessibilityIdentifier("wordnet.detailWord")
-            PartBadge(part: node.partOfSpeech, theme: theme)
+            if let part = node.partOfSpeech { PartBadge(part: part, theme: theme) }
         }
     }
 

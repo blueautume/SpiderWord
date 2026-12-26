@@ -2,15 +2,16 @@ import Combine
 import Foundation
 
 enum StudyScreen {
-    case graph, trail, quiz
+    case graph, trail, quiz, vocabulary, vocabularyHistory
 }
 
-enum SpeechButton { case word, trail, quiz }
+enum SpeechButton { case word, trail, quiz, vocabulary }
 
-enum AdvanceInput { case keyboard, homeKey, gamepad, markKey, leftTrigger }
+enum AdvanceInput { case keyboard, homeKey, gamepad, markKey, leftTrigger, menu }
 
 enum WorkspaceTool: String, CaseIterable, Identifiable {
-    case search = "找词", theme = "切换主题"
+    case search = "找词", vocabulary = "词汇量测试", history = "历史趋势", exitTest = "退出测试"
+    case theme = "切换主题"
     case credits = "数据署名", home = "首页"
     var id: Self { self }
 }
@@ -52,9 +53,15 @@ final class StudySession: ObservableObject {
     @Published private(set) var ready: Bool
     @Published private(set) var screen = StudyScreen.graph
     @Published private(set) var quiz: WordQuiz?
-    @Published var detailID: Int? {
+    @Published private(set) var vocabulary: VocabularyTest?
+    @Published private(set) var vocabularyHistory: [VocabularyRecord] = []
+    @Published private(set) var vocabularySaveFailed = false
+    @Published var vocabularySelection: Int?
+    @Published var vocabularyShowsChinese = false
+    @Published private(set) var menuHoldProgress = 0.0
+    @Published var detail: DetailWord? {
         didSet {
-            if detailID != nil {
+            if detail != nil {
                 detailSelection.resetEntry()
                 selection = nil
             }
@@ -147,11 +154,13 @@ final class StudySession: ObservableObject {
 
     private var selectedMarkWord: String? {
         guard !isSearching, !isShowingTools, !isShowingCredits else { return nil }
-        if let detailID { return library.node(detailID)?.word }
+        if let detail { return detail.word }
         switch screen {
         case .graph: return graphTarget.word
         case .trail: return trail.indices.contains(trailSelection) ? library.node(trail[trailSelection].id)?.word : nil
         case .quiz: return quiz?.selectedReviewBaseID.flatMap { library.headword($0)?.word }
+        case .vocabulary: return vocabularyReviewWord?.word
+        case .vocabularyHistory: return nil
         }
     }
 
@@ -166,12 +175,13 @@ final class StudySession: ObservableObject {
 
     func openQuizDetails(baseID: Int) {
         guard screen == .quiz, quiz?.isSubmitted == true else { return }
-        detailID = trail.last(where: { library.node($0.id)?.baseID == baseID })?.id
+        let nodeID = trail.last(where: { library.node($0.id)?.baseID == baseID })?.id
             ?? library.firstNode(forBaseID: baseID)?.id
+        detail = nodeID.flatMap(library.node).map(DetailWord.init)
     }
 
     var detailSpeechText: String {
-        guard let node = detailID.flatMap(library.node) else { return "" }
+        guard let node = detail else { return "" }
         return detailSelection.speechText(for: node, in: library)
     }
 
@@ -181,11 +191,15 @@ final class StudySession: ObservableObject {
     }
 
     func goHome() {
+        if vocabulary != nil {
+            exitVocabulary()
+            return
+        }
         cancelAdvanceHold()
         stopSpeech()
         isSearching = false
         isShowingTools = false
-        detailID = nil
+        detail = nil
         detailSelection = WordDetailSelection()
         screen = .graph
         quiz = nil
@@ -259,7 +273,7 @@ final class StudySession: ObservableObject {
 
     func openTrail() {
         guard ready else { return }
-        detailID = nil
+        detail = nil
         trailSelection = 0
         trailShowsChinese = false
         trailScrollRow = nil
@@ -291,6 +305,71 @@ final class StudySession: ObservableObject {
         save()
     }
 
+    // Testing is independent of the current graph, including a completed 24-word trail.
+    func openVocabulary() {
+        guard isExploring else { return }
+        cancelAdvanceHold()
+        stopSpeech()
+        vocabulary = VocabularyTest(headwords: library.headwords)
+        vocabularySelection = 0
+        vocabularyShowsChinese = false
+        vocabularySaveFailed = false
+        screen = .vocabulary
+    }
+
+    func exitVocabulary() {
+        guard vocabulary != nil else { return }
+        cancelAdvanceHold()
+        stopSpeech()
+        detail = nil
+        screen = .graph
+        vocabulary = nil
+        vocabularySelection = nil
+        vocabularyHistory = []
+    }
+
+    var vocabularyReviewWord: WordHeadword? {
+        guard let vocabulary, let index = vocabularySelection, vocabulary.reviewWords.indices.contains(index)
+        else { return nil }
+        return vocabulary.reviewWords[index]
+    }
+
+    func answerVocabulary(known: Bool, at index: Int, moveNext: Bool) {
+        guard screen == .vocabulary, let test = vocabulary, test.phase != .result,
+              test.words.indices.contains(index) else { return }
+        vocabulary?.setKnown(known, at: index)
+        vocabularySelection = moveNext ? min(index + 1, test.words.count - 1) : index
+    }
+
+    func advanceVocabulary() {
+        guard screen == .vocabulary, vocabulary?.phase != .result else { return }
+        cancelAdvanceHold()
+        vocabulary?.advance()
+        vocabularySelection = vocabulary?.phase == .result ? nil : 0
+        if let record = vocabulary?.result {
+            vocabularySaveFailed = !VocabularyHistory.save(record, to: defaults)
+            refreshVocabularyHistory()
+        }
+    }
+
+    func refreshVocabularyHistory() {
+        guard screen == .vocabularyHistory || vocabulary?.result != nil else { return }
+        var records = VocabularyHistory.load(from: defaults)
+        if let record = vocabulary?.result, !records.contains(where: { $0.id == record.id }) {
+            records.append(record)
+            records.sort { $0.date < $1.date }
+        }
+        if records != vocabularyHistory { vocabularyHistory = records }
+    }
+
+    func toggleVocabularyHistory() {
+        guard vocabulary != nil, detail == nil else { return }
+        cancelAdvanceHold()
+        stopSpeech()
+        screen = screen == .vocabularyHistory ? .vocabulary : .vocabularyHistory
+        refreshVocabularyHistory()
+    }
+
     private func save() {
         let state = SavedRound(id: current.id, start: start, mode: direction == .incoming ? "in" : "out",
                                words: visited, trail: trail, studyReady: ready, history: history)
@@ -310,7 +389,13 @@ final class StudySession: ObservableObject {
 
     func speak(_ text: String) {
         guard !text.isEmpty else { return }
-        let button: SpeechButton = detailID != nil || screen == .graph ? .word : (screen == .trail ? .trail : .quiz)
+        let button: SpeechButton
+        switch screen {
+        case .trail where detail == nil: button = .trail
+        case .quiz where detail == nil: button = .quiz
+        case .vocabulary where detail == nil: button = .vocabulary
+        default: button = .word
+        }
         speechStatusTask?.cancel()
         unavailableButton = nil
         playingButton = button
@@ -337,7 +422,7 @@ final class StudySession: ObservableObject {
     }
 
     var isExploring: Bool {
-        screen == .graph && detailID == nil && !isSearching && !isShowingTools && !isShowingCredits
+        screen == .graph && detail == nil && !isSearching && !isShowingTools && !isShowingCredits
     }
 
     func handle(_ action: WordControl) {
@@ -358,13 +443,13 @@ final class StudySession: ObservableObject {
             }
             return
         }
-        if case .advance = action, ready, detailID != nil, screen == .graph {
+        if case .advance = action, ready, detail != nil, screen == .graph {
             openTrail()
             return
         }
-        if let detailID, let node = library.node(detailID) {
+        if let node = detail {
             switch action {
-            case .confirm: self.detailID = nil
+            case .confirm: self.detail = nil
             case let .move(x, y):
                 if y != 0 { detailSelection.moveEntry(y, for: node, in: library) }
                 else if x != 0 { detailSelection.moveCategory(x) }
@@ -387,7 +472,7 @@ final class StudySession: ObservableObject {
             if let index = Self.slot(x, y) { follow(index) }
         case .confirm:
             if let selection { follow(selection) }
-            else { detailID = current.id }
+            else { detail = DetailWord(current) }
         case .back: back()
         case .toggleChinese: showChinese.toggle()
         case .advance:
@@ -401,13 +486,25 @@ final class StudySession: ObservableObject {
     var creditLines: [Substring] { library.credits.split(separator: "\n") }
 
     var tools: [WorkspaceTool] {
-        WorkspaceTool.allCases.filter { $0 != .search || (screen == .graph && detailID == nil && !ready) }
+        WorkspaceTool.allCases.filter { tool in
+            switch tool {
+            case .search: screen == .graph && detail == nil && !ready
+            case .vocabulary: screen == .graph && detail == nil
+            case .history: screen == .vocabulary && detail == nil
+            case .exitTest: vocabulary != nil
+            case .home: vocabulary == nil
+            default: true
+            }
+        }
     }
 
     func performTool(_ tool: WorkspaceTool) {
         isShowingTools = false
         switch tool {
         case .search: if isExploring && !ready { isSearching = true }
+        case .vocabulary: openVocabulary()
+        case .history: toggleVocabularyHistory()
+        case .exitTest: exitVocabulary()
         case .theme: isDark.toggle()
         case .credits:
             toolSelection = 0
@@ -420,21 +517,25 @@ final class StudySession: ObservableObject {
         let marking = input == .markKey || input == .leftTrigger
         let word = selectedMarkWord
         guard !isSearching, !isShowingTools, !isShowingCredits else { return }
-        if marking {
+        if input == .menu {
+            guard isExploring || vocabulary != nil else { return }
+        } else if marking {
             guard word != nil else { return }
-        } else if detailID != nil && !(screen == .graph && ready) {
+        } else if screen == .vocabularyHistory || vocabulary?.phase == .result {
+            return
+        } else if detail != nil && !(screen == .graph && ready) {
             return
         }
         cancelAdvanceHold()
         holdInput = input
         let origin = screen
-        let detail = detailID
+        let originDetail = detail
         let attempt = quiz
         let submitted = attempt?.isSubmitted
         let startTime = ProcessInfo.processInfo.systemUptime
         holdTask = Task { @MainActor [weak self] in
             while !Task.isCancelled, let self {
-                guard screen == origin, detailID == detail, quiz === attempt, quiz?.isSubmitted == submitted,
+                guard screen == origin, detail == originDetail, quiz === attempt, quiz?.isSubmitted == submitted,
                       !isSearching, !isShowingTools, !isShowingCredits,
                       !marking || selectedMarkWord == word else {
                     cancelAdvanceHold()
@@ -443,14 +544,23 @@ final class StudySession: ObservableObject {
                 let elapsed = ProcessInfo.processInfo.systemUptime - startTime
                 if elapsed >= 0.65 {
                     cancelAdvanceHold()
-                    if marking { toggleSelectedMark() } else { handle(.advance) }
+                    if input == .menu {
+                        if vocabulary == nil { openVocabulary() } else { exitVocabulary() }
+                    } else if marking { toggleSelectedMark() } else { handle(.advance) }
                     return
                 }
-                if marking { markHoldProgress = elapsed / 0.65 }
+                if input == .menu { menuHoldProgress = elapsed / 0.65 }
+                else if marking { markHoldProgress = elapsed / 0.65 }
                 else { advanceHoldProgress = elapsed / 0.65 }
                 do { try await Task.sleep(for: .milliseconds(16)) } catch { return }
             }
         }
+    }
+
+    func releaseMenu() {
+        guard holdInput == .menu else { return }
+        cancelAdvanceHold()
+        isShowingTools = true
     }
 
     func cancelAdvanceHold(from input: AdvanceInput? = nil) {
@@ -460,6 +570,7 @@ final class StudySession: ObservableObject {
         holdInput = nil
         advanceHoldProgress = 0
         markHoldProgress = 0
+        menuHoldProgress = 0
     }
 
     private static func slot(_ x: Int, _ y: Int) -> Int? {

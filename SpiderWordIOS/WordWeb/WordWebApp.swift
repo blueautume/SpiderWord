@@ -36,6 +36,9 @@ private struct StudyCommands: Commands {
             Button("找词…") { session?.performTool(.search) }
                 .keyboardShortcut("f")
                 .disabled(session?.isExploring != true || session?.ready == true)
+            Button("词汇量测试") { session?.openVocabulary() }
+                .keyboardShortcut("t")
+                .disabled(session?.isExploring != true)
         }
     }
 }
@@ -89,7 +92,7 @@ private struct LibraryLoader: View {
     }
 
     private var studyDefaults: UserDefaults {
-        #if DEBUG && os(macOS)
+        #if DEBUG
         let environment = ProcessInfo.processInfo.environment
         if let name = environment["SPIDERWORD_TEST_DEFAULTS"], let id = UUID(uuidString: name) {
             let domain = "com.lihao.spiderword.uitest." + id.uuidString
@@ -169,12 +172,12 @@ private struct StudyWorkspace: View {
                 let gutter = size.width <= 400 ? 10.7 : size.width <= 680 ? 13.3 : min(36, max(16, size.width * 0.03))
                 let top = size.height <= 550 ? 8 : min(24, max(14, size.height * 0.025))
                 let gap = min(13.6, max(7.2, min(size.width, size.height) * 0.0115))
-                let graphPage = session.screen == .graph && session.detailID == nil
+                let graphPage = session.screen == .graph && session.detail == nil
                 VStack(spacing: 0) {
                     WordHeader(session: session)
                         .padding(.bottom, size.height <= 550 || size.width <= 400 ? 2 : 9)
-                    if graphPage || session.detailID != nil {
-                        WordToolbar(session: session, detailSpeechText: session.detailID == nil ? nil : session.detailSpeechText)
+                    if graphPage || session.detail != nil {
+                        WordToolbar(session: session, detailSpeechText: session.detail == nil ? nil : session.detailSpeechText)
                             .padding(.bottom, gap)
                     }
                     pageContent(viewport: size)
@@ -218,7 +221,7 @@ private struct StudyWorkspace: View {
         #endif
         .onAppear { keyboardFocused = true }
         .onChange(of: session.screen) { restoreKeyboard() }
-        .onChange(of: session.detailID) { restoreKeyboard() }
+        .onChange(of: session.detail) { restoreKeyboard() }
         .onChange(of: session.isShowingTools) { restoreKeyboard() }
         .onChange(of: session.isShowingCredits) { restoreKeyboard() }
         .onChange(of: session.isSearching) {
@@ -233,6 +236,7 @@ private struct StudyWorkspace: View {
         .tint(theme.jade)
         .onChange(of: acceptsInput, initial: true) { _, active in
             if active {
+                session.refreshVocabularyHistory()
                 gamepad.start(session: session)
             } else {
                 deactivateWorkspace()
@@ -307,13 +311,16 @@ private struct StudyWorkspace: View {
     @ViewBuilder
     private func pageContent(viewport: CGSize) -> some View {
         Group {
-            if let node = session.detailID.flatMap(session.library.node) {
+            if let node = session.detail {
                 WordDetailView(session: session, node: node, selection: $session.detailSelection)
             } else {
                 switch session.screen {
                 case .graph: ExplorerView(session: session, viewportSize: viewport)
                 case .trail: StudyTrailView(session: session)
                 case .quiz: WordQuizView(session: session)
+                case .vocabulary:
+                    if let test = session.vocabulary { VocabularyTestView(session: session, test: test) }
+                case .vocabularyHistory: VocabularyHistoryView(session: session)
                 }
             }
         }
@@ -370,7 +377,7 @@ private struct StudyWorkspace: View {
             if Self.arrowVectors[key.key] != nil { _ = performKeyAction { heldArrows.remove(key.key) } }
             return .ignored
         }
-        if let node = session.detailID.flatMap(session.library.node) {
+        if let node = session.detail {
             guard key.phase == .down else { return .ignored }
             switch key.key {
             case .leftArrow: return performKeyAction { session.detailSelection.selectCategory(.examples) }
@@ -379,10 +386,11 @@ private struct StudyWorkspace: View {
             case .downArrow: return performKeyAction { session.detailSelection.selectCategory(.pronunciation) }
             case .pageUp: return performKeyAction { session.detailSelection.moveEntry(-1, for: node, in: session.library) }
             case .pageDown: return performKeyAction { session.detailSelection.moveEntry(1, for: node, in: session.library) }
-            case .escape: return performKeyAction { session.detailID = nil }
+            case .escape: return performKeyAction { session.detail = nil }
             default:
                 switch letter {
-                case "d": return performKeyAction { session.detailID = nil }
+                case "d": return performKeyAction { session.detail = nil }
+                case "a" where session.screen == .vocabulary: return performKeyAction { session.detail = nil }
                 case "r": return performKeyAction { session.speak(session.detailSpeechText) }
                 case "x": return performKeyAction { session.showChinese.toggle() }
                 default: return .ignored
@@ -407,6 +415,24 @@ private struct StudyWorkspace: View {
             }
         }
         guard key.phase == .down else { return .ignored }
+        if session.vocabulary != nil {
+            if key.key == .escape {
+                return performKeyAction {
+                    if session.screen == .vocabularyHistory { session.toggleVocabularyHistory() }
+                    else { session.exitVocabulary() }
+                }
+            }
+            if letter == "h" { return performKeyAction { session.toggleVocabularyHistory() } }
+            if key.key == .return || letter == "a" { return performKeyAction { session.handle(.confirm) } }
+            if letter == "b" { return performKeyAction { session.handle(.back) } }
+            if session.screen == .vocabulary, session.vocabulary?.phase != .result {
+                switch letter {
+                case "q": return performKeyAction { session.handle(.clear) }
+                case "e": return performKeyAction { session.handle(.fill) }
+                default: return .ignored
+                }
+            }
+        }
         if key.modifiers.contains(.numericPad), session.isExploring {
             let keypadSlots = ["8": 0, "2": 1, "4": 2, "6": 3, "7": 4, "9": 5, "3": 6, "1": 7]
             if let slot = keypadSlots[letter] {
@@ -432,9 +458,10 @@ private struct StudyWorkspace: View {
         default:
             switch letter {
             case "/" where session.isExploring && !session.ready: return performKeyAction { session.isSearching = true }
+            case "v" where session.isExploring: return performKeyAction { session.openVocabulary() }
             case "d" where session.screen != .quiz || session.quiz?.isSubmitted == true:
                 return performKeyAction {
-                    if session.isExploring { session.detailID = session.current.id }
+                    if session.isExploring { session.detail = DetailWord(session.current) }
                     else { session.handle(.confirm) }
                 }
             case "x": return performKeyAction { session.handle(.toggleChinese) }
